@@ -1,37 +1,54 @@
-# Build output
-bin/
-obj/
+## .NET / Visual Studio
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+.vs/
 *.user
 *.suo
+*.userosscache
+*.sln.docstates
+artifacts/
 
-# Test / coverage artifacts
-TestResults/
+# Build logs
+[Ll]og/
+[Ll]ogs/
+*.log
+*.binlog
+
+# Test results
+[Tt]est[Rr]esult*/
 *.trx
 *.coverage
-coverage*.json
-coverage*.xml
+*.coveragexml
 
-# Release packages
-dist/
-*.zip
+# NuGet
+*.nupkg
+*.snupkg
+*.nuget.props
+*.nuget.targets
+project.lock.json
 
-# Local scratch (probes, smoke-test input, generated learning state)
-tmp/
-cie-learning.json
-*.tmp
+# MSIX packaging output
+AppPackages/
+BundleArtifacts/
+*.msix
+*.msixupload
+*.appx
+*.appxbundle
+*.appxupload
 
-# Editor / IDE state
-.vs/
-.vscode/
+# Publish output
+publish/
+*.pubxml
+PublishScripts/
+
+# Code analysis and tooling
+_ReSharper*/
+*.DotSettings.user
+*.dotCover
 .idea/
-.polydev/
-*.swp
 
-# OS noise
-Thumbs.db
-desktop.ini
-.DS_Store
-
-# Local secrets / machine-specific config — never commit
-*.secrets.json
-appsettings.Local.json
+# Generated files
+Generated\ Files/
+*_wpftmp.csproj
