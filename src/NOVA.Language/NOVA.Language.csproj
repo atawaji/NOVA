@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>NOVA.Language</RootNamespace>
+    <AssemblyName>NOVA.Language</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NOVA.Contracts\NOVA.Contracts.csproj" />
+    <ProjectReference Include="..\..\CIE\src\CIE.Contracts\CIE.Contracts.csproj" />
+    <ProjectReference Include="..\..\CIE\src\CIE.Core\CIE.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NOVA.Language.Tests" />
+  </ItemGroup>
+
+</Project>

@@ -1,9 +1,10 @@
 # Pack Index
 
-Total documentation/plan files: 90
+Total documentation/plan files: 91
 
 - `README.md`
 - `agent/AI_BUILD_RULES.md`
+- `docs/adr/ADR-0001-nova-target-framework.md`
 - `docs/CAPABILITY_CONTRACT.md`
 - `docs/CIE_INTEGRATION.md`
 - `docs/COMPONENT_BOUNDARIES.md`
