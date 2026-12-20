@@ -21,10 +21,11 @@ debugging gates are tracked in [`PROGRESS.md`](PROGRESS.md).
 | `src/NOVA.Contracts/` | Shared contracts; `Language/` holds `ILanguageService`, `InterpretationEnvelope` and friends. References no engine assembly. |
 | `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` (`CieLanguageService`, `InterpretationMapper`). |
 | `tests/NOVA.Language.Tests/` | Contract, integration, failure, concurrency and architecture tests. |
-| `_LEGACY/` | Legacy batch scripts (`Bot.bat`, `Bot2.bat`), not yet audited. |
+| `_LEGACY/` | Legacy batch scripts (`Bot.bat`, `Bot2.bat`), audited statically (never executed); see `NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`. |
 
 Key decisions live in `NOVA_Blueprint_Pack/docs/adr/`; the F03 baseline audit is
-`NOVA_Blueprint_Pack/plans/F03_cie_baseline_audit.md`.
+`NOVA_Blueprint_Pack/plans/F03_cie_baseline_audit.md` and the legacy audit is
+`NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`.
 
 ## Build and test
 

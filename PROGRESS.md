@@ -59,11 +59,12 @@ Source blueprint references:
 ## Current snapshot
 
 - **As of:** 2026-12-20
-- **Last commit:** `4583f03` - F03 contracts + CIE adapter slice (plus this tracker in the
-  next commit)
+- **Last commit:** `01d016c` - living build progress tracker; the legacy batch audit
+  is committed in the next slice commit.
 - **Overall build status:** Build phases in progress; no phase gate has been signed off
   yet; no runnable NOVA desktop app or executable exists.
-- **Phase 0:** In progress (baseline import, CIE audit, partial target-framework decision).
+- **Phase 0:** In progress (baseline import, CIE audit, `net10.0` target decision and
+  legacy static audit complete; Spikes A-E, WinUI matrix, CI and baseline report pending).
 - **Phases 1-9:** Phase 2 has one early adapter slice (F03); all other feature work is
   not started.
 - **Program Completion Declaration:** Not started.
@@ -85,6 +86,11 @@ Source blueprint references:
 - `6816f46` - CIE baseline audit + pack index/sums refresh.
 - `4583f03` - NOVA solution scaffold, `NOVA.Contracts.Language`, `NOVA.Language` CIE
   adapter, 57 tests, ADR-0001 (partial decision 1), docs/status updates.
+- `01d016c` - living `PROGRESS.md` tracker with phases 0-9, F01-F30 status, Program
+  Completion Declaration and debugging milestones D0-D9; workflow rules and README wired.
+- Legacy batch static audit (`NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`, committed
+  with this tracker update): complete line/label inventory of both scripts, defects,
+  dispositions and required tests; scripts not executed.
 
 **Open decisions (from `docs/DECISION_REGISTER.md`)**
 1. WinUI 3 / Windows App SDK support matrix - .NET target settled (`net10.0` for
@@ -204,7 +210,7 @@ unresolved critical security design.
 | 0.1 | Initialize repository baseline and inventory supplied source | Done | Commit `9648b2d`; `.gitignore`, `.gitattributes`, `_LEGACY/` and CIE vendored in-tree |
 | 0.2 | Audit CIE source, tests, targets, API surface and doc drift | Done | Commit `6816f46`; `plans/F03_cie_baseline_audit.md`; CIE baseline builds (`net8.0`) and 191 tests pass; drift register D1-D6 |
 | 0.3 | Validate .NET / Windows SDK / WinUI 3 / PowerShell versions and target framework | In progress | ADR-0001 accepts `net10.0` for NOVA-owned projects and keeps CIE on `net8.0`; WinUI 3 compatibility test is still open (Spike B) |
-| 0.4 | Line-by-line legacy audit of `_LEGACY/Bot.bat` and `_LEGACY/Bot2.bat` | Not started | Deliver `docs/LEGACY_BEHAVIOR_MAP.md` disposition: migrate / replace / retire / unsafe. Scripts are unaudited |
+| 0.4 | Line-by-line legacy audit of `_LEGACY/Bot.bat` and `_LEGACY/Bot2.bat` | Done | `docs/LEGACY_BEHAVIOR_MAP.md`: static audit (scripts not executed); 45 label occurrences / 43 keys in `Bot.bat` and 107 / 103 in `Bot2.bat`; all literal targets, duplicates, side effects, resources, dispositions and required feature tests recorded |
 | 0.5 | Spike A - PowerShell runtime strategy | Not started | Compare in-process SDK/runspaces vs out-of-process worker: startup, warm invocation, memory, cancellation, isolation, packaging, .NET compatibility, module loading. Prove one harmless typed test function and structured output validation. Resolve decisions 2 and 3; record ADR |
 | 0.6 | Spike B - WinUI 3 build workflow | Not started | Minimal WinUI 3 app: restore/build/debug/package from a VS Code-centered workflow; document required Visual Studio/Windows SDK components. Resolves remaining decision 1 and informs decisions 4 and 5 |
 | 0.7 | Spike C - CIE adapter console harness | Not started | Small console harness referencing actual CIE assemblies: two sessions, one known intent, one clarification case, no OS action. Adapter library/tests exist (`4583f03`) but the console harness and its recorded evidence do not |
@@ -216,7 +222,7 @@ unresolved critical security design.
 ### Phase 0 exit gate (all required)
 
 - [x] Repository baseline imported and CIE baseline audited with tests passing (0.1, 0.2)
-- [ ] Legacy batch behaviour mapped and dispositioned (0.4)
+- [x] Legacy batch behaviour mapped and dispositioned (0.4)
 - [ ] PowerShell hosting strategy and version/module target selected with measurements (0.5, ADR for decisions 2-3)
 - [ ] WinUI 3 build workflow proven and support matrix documented (0.6, ADR for decision 1)
 - [ ] CIE adapter harness proves known intent + clarification + no OS action (0.7)
@@ -816,6 +822,19 @@ slice; keep commits, commands, test counts and limitations exact.
   errors; 57 NOVA tests pass; 191 CIE tests pass; pack 91/91 hashes match. Limitations:
   no UI/CLI exposure, no live disambiguation case, timeout/telemetry hardening absent,
   F03 not complete.
-- **2026-12-20 - Progress tracker introduced.** `PROGRESS.md` added at repo root;
+- **2026-12-20 - Progress tracker introduced (`01d016c`).** `PROGRESS.md` added at repo root;
   `README.md` and `NOVA_Blueprint_Pack/agent/AI_BUILD_RULES.md` now require reading and
   updating it for every slice; pack SHA256SUMS refreshed. No code or test changes.
+- **2026-12-20 - Legacy batch static audit (committed with this tracker update).**
+  Replaced preliminary `NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md` with the full
+  Phase 0 milestone 0.4 audit. Verified source hashes/lines/bytes (`Bot.bat` 578 lines,
+  12,483 bytes, SHA-256 `1d306224...a07f`; `Bot2.bat` 1,496 lines, 35,478 bytes, SHA-256
+  `bc8cef4a...452b6`; lines 1-292 identical), inventoried every label (Bot 45
+  occurrences/43 unique keys; Bot2 107/103), checked every literal branch target
+  (missing `Type Something` in both; missing `k` in Bot2), documented duplicates,
+  malformed statements, dynamic dispatch, side effects, hard-coded resources, generated
+  VBS files, dispositions and required regression tests per feature. Scripts were NOT
+  executed and no generated VBS/URL was run; static-only limit recorded. Docs-only slice:
+  no code/test changes, existing 57 NOVA / 191 CIE test evidence unchanged; pack
+  SHA256SUMS refreshed (91/91 files). Phase 0 gate remains NOT MET; Spikes A-E, WinUI
+  matrix, CI/baseline report and Phase 0 review remain.
