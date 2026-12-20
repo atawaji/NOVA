@@ -1,6 +1,6 @@
 # Pack Index
 
-Total documentation/plan files: 89
+Total documentation/plan files: 90
 
 - `README.md`
 - `agent/AI_BUILD_RULES.md`
@@ -58,6 +58,7 @@ Total documentation/plan files: 89
 - `plans/DEFINITION_OF_DONE.md`
 - `plans/F01_desktop_shell_and_navigation_implementation_plan.md`
 - `plans/F02_assistant_conversation_implementation_plan.md`
+- `plans/F03_cie_baseline_audit.md`
 - `plans/F03_cie_language_engine_integration_implementation_plan.md`
 - `plans/F04_dialogue,_clarification_and_context_implementation_plan.md`
 - `plans/F05_capability_registry_implementation_plan.md`

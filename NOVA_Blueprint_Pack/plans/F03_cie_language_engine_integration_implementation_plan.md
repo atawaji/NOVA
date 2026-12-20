@@ -1,7 +1,7 @@
 # Implementation Plan — F03: CIE Language Engine Integration
 
 Priority: P0
-Status: Not started
+Status: Discovery complete — baseline audit in `plans/F03_cie_baseline_audit.md`; contracts, adapter and tests not started
 Specification: `docs/features/F03_cie_language_engine_integration.md`
 
 ## Scope
@@ -23,3 +23,5 @@ NOVA receives structured interpretations while CIE remains unable to execute OS 
 
 ## Exit evidence
 Attach build/test output, supported OS/runtime details, screenshots or logs where useful, security review notes, and known limitations. Do not mark complete without evidence.
+
+Discovery exit evidence (2026-12-20): `plans/F03_cie_baseline_audit.md` — CIE builds (net8.0) and 191 tests pass on the development machine; six outcomes, session isolation, config and learning states verified in source; doc-drift register D1–D6; no adapter exists yet, so the acceptance gate is not met.
