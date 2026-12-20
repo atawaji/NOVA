@@ -1,0 +1,27 @@
+<Project>
+
+  <!--
+    Single switch for the target framework. The rework plan targets .NET 10 LTS
+    (C# 14); this sandbox only provides the .NET 8 SDK (musl/Alpine has no
+    dotnet10 package, and Microsoft's builds are glibc-only), so net8.0 / C# 12
+    is the current baseline.
+
+    To migrate on a machine with the .NET 10 SDK:
+      1. dotnet list-sdks (confirm a 10.x SDK is present)
+      2. set TargetFramework to net10.0 and LangVersion to 14 below
+      3. update global.json to version 10.0.100
+      4. run tools/release-check.sh, which must stay green before and after
+  -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>12</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+
+</Project>

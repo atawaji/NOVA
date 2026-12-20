@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CIE</RootNamespace>
+    <AssemblyName>CIE.Core</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CIE.Contracts/CIE.Contracts.csproj" />
+    <ProjectReference Include="../CIE.Text/CIE.Text.csproj" />
+    <ProjectReference Include="../CIE.Vocabulary/CIE.Vocabulary.csproj" />
+    <ProjectReference Include="../CIE.Entities/CIE.Entities.csproj" />
+    <ProjectReference Include="../CIE.Intents/CIE.Intents.csproj" />
+    <ProjectReference Include="../CIE.Understanding/CIE.Understanding.csproj" />
+    <ProjectReference Include="../CIE.Classification/CIE.Classification.csproj" />
+    <ProjectReference Include="../CIE.Dialogue/CIE.Dialogue.csproj" />
+    <ProjectReference Include="../CIE.Planning/CIE.Planning.csproj" />
+    <ProjectReference Include="../CIE.Learning/CIE.Learning.csproj" />
+    <ProjectReference Include="../CIE.Storage/CIE.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CIE.Core.Tests" />
+    <InternalsVisibleTo Include="CIE.Tests" />
+    <InternalsVisibleTo Include="CIE.Integration.Tests" />
+    <InternalsVisibleTo Include="CIE.Regression.Tests" />
+    <InternalsVisibleTo Include="CIE.Concurrency.Tests" />
+    <InternalsVisibleTo Include="CIE.Dialogue.Tests" />
+    <InternalsVisibleTo Include="CIE.Planning.Tests" />
+  </ItemGroup>
+
+</Project>

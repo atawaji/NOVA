@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CIE.Learning</RootNamespace>
+    <AssemblyName>CIE.Learning</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CIE.Contracts/CIE.Contracts.csproj" />
+    <ProjectReference Include="../CIE.Intents/CIE.Intents.csproj" />
+    <ProjectReference Include="../CIE.Vocabulary/CIE.Vocabulary.csproj" />
+    <ProjectReference Include="../CIE.Storage/CIE.Storage.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CIE.Core" />
+    <InternalsVisibleTo Include="CIE.Learning.Tests" />
+    <InternalsVisibleTo Include="CIE.Integration.Tests" />
+    <InternalsVisibleTo Include="CIE.Regression.Tests" />
+  </ItemGroup>
+
+</Project>

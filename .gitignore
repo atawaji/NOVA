@@ -1,0 +1,37 @@
+# Build output
+bin/
+obj/
+*.user
+*.suo
+
+# Test / coverage artifacts
+TestResults/
+*.trx
+*.coverage
+coverage*.json
+coverage*.xml
+
+# Release packages
+dist/
+*.zip
+
+# Local scratch (probes, smoke-test input, generated learning state)
+tmp/
+cie-learning.json
+*.tmp
+
+# Editor / IDE state
+.vs/
+.vscode/
+.idea/
+.polydev/
+*.swp
+
+# OS noise
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Local secrets / machine-specific config — never commit
+*.secrets.json
+appsettings.Local.json

@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CIE.Planning</RootNamespace>
+    <AssemblyName>CIE.Planning</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CIE.Contracts/CIE.Contracts.csproj" />
+    <ProjectReference Include="../CIE.Entities/CIE.Entities.csproj" />
+    <ProjectReference Include="../CIE.Intents/CIE.Intents.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CIE.Core" />
+    <InternalsVisibleTo Include="CIE.Planning.Tests" />
+    <InternalsVisibleTo Include="CIE.Integration.Tests" />
+    <InternalsVisibleTo Include="CIE.Regression.Tests" />
+  </ItemGroup>
+
+</Project>

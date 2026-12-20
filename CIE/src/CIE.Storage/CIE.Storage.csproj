@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CIE.Storage</RootNamespace>
+    <AssemblyName>CIE.Storage</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CIE.Contracts/CIE.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="CIE.Core" />
+    <InternalsVisibleTo Include="CIE.Learning" />
+    <InternalsVisibleTo Include="CIE.Learning.Tests" />
+    <InternalsVisibleTo Include="CIE.Integration.Tests" />
+  </ItemGroup>
+
+</Project>

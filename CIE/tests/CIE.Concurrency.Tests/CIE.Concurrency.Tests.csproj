@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CIE.Concurrency.Tests</RootNamespace>
+    <AssemblyName>CIE.Concurrency.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/CIE.Core/CIE.Core.csproj" />
+    <ProjectReference Include="../../src/CIE.Contracts/CIE.Contracts.csproj" />
+    <ProjectReference Include="../../src/CIE.Intents/CIE.Intents.csproj" />
+    <ProjectReference Include="../../src/CIE.Understanding/CIE.Understanding.csproj" />
+    <ProjectReference Include="../../src/CIE.Classification/CIE.Classification.csproj" />
+    <ProjectReference Include="../../src/CIE.Dialogue/CIE.Dialogue.csproj" />
+  </ItemGroup>
+
+</Project>

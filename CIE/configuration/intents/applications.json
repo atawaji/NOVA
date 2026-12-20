@@ -1,0 +1,66 @@
+{
+  "schemaVersion": 1,
+  "domain": "Applications",
+  "vocabulary": [
+    {
+      "canonical": "open",
+      "alternatives": ["launch", "start"],
+      "direction": "bidirectional",
+      "domain": "Applications"
+    }
+  ],
+  "intents": [
+    {
+      "id": "application.open",
+      "name": "Open application",
+      "description": "Launch an application by name",
+      "priority": 1.2,
+      "patterns": [
+        "[please] (open|launch|start) {application:Application}"
+      ],
+      "examples": ["open notepad", "launch calculator"],
+      "keywords": ["open", "launch", "start"],
+      "slots": [
+        {
+          "name": "application",
+          "type": "Application",
+          "required": true,
+          "prompt": "Which application should I open?"
+        }
+      ],
+      "steps": [
+        {
+          "action": "application.launch",
+          "inputs": ["application"],
+          "permission": "applications.launch",
+          "risk": "low"
+        }
+      ]
+    },
+    {
+      "id": "file.search",
+      "name": "Search files",
+      "description": "Find a file by name",
+      "patterns": [
+        "[please] (search|find|locate) [for] {file:Text}"
+      ],
+      "examples": ["find a file"],
+      "keywords": ["search", "find"],
+      "slots": [
+        {
+          "name": "file",
+          "type": "Text",
+          "required": true,
+          "prompt": "Which file do you mean?"
+        }
+      ],
+      "steps": [
+        {
+          "action": "file.search",
+          "inputs": ["file"],
+          "risk": "low"
+        }
+      ]
+    }
+  ]
+}

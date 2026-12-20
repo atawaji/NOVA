@@ -1,0 +1,30 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CIE.Regression.Tests</RootNamespace>
+    <AssemblyName>CIE.Regression.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/CIE.Core/CIE.Core.csproj" />
+    <ProjectReference Include="../../src/CIE.Contracts/CIE.Contracts.csproj" />
+    <ProjectReference Include="../../src/CIE.Text/CIE.Text.csproj" />
+    <ProjectReference Include="../../src/CIE.Vocabulary/CIE.Vocabulary.csproj" />
+    <ProjectReference Include="../../src/CIE.Entities/CIE.Entities.csproj" />
+    <ProjectReference Include="../../src/CIE.Intents/CIE.Intents.csproj" />
+    <ProjectReference Include="../../src/CIE.Understanding/CIE.Understanding.csproj" />
+    <ProjectReference Include="../../src/CIE.Classification/CIE.Classification.csproj" />
+    <ProjectReference Include="../../src/CIE.Dialogue/CIE.Dialogue.csproj" />
+    <ProjectReference Include="../../src/CIE.Planning/CIE.Planning.csproj" />
+    <ProjectReference Include="../../src/CIE.Learning/CIE.Learning.csproj" />
+    <ProjectReference Include="../../src/CIE.Storage/CIE.Storage.csproj" />
+  </ItemGroup>
+
+</Project>

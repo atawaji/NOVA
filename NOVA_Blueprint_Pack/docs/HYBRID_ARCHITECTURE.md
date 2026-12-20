@@ -1,0 +1,45 @@
+# Hybrid C# + PowerShell Architecture
+
+## Core decision
+NOVA is a **C#/.NET + PowerShell hybrid**. Both languages are central and intentionally complementary.
+
+### C# ownership — application/control plane
+- Desktop application, navigation, view models, accessibility and lifecycle.
+- Domain contracts, capability registry, planning, authorization and execution coordination.
+- CIE integration, session ownership, typed DTOs and validation.
+- Persistence, configuration, audit events, diagnostics and update orchestration.
+- Native Windows API adapters where strongly typed APIs provide better safety or performance.
+- PowerShell host lifecycle, runspace pool management, policy application, input/output marshalling and cancellation.
+
+### PowerShell ownership — automation/Windows operations plane
+- Reviewed, versioned automation modules for Windows tasks.
+- Administrative and system discovery tasks where PowerShell cmdlets are the best native interface.
+- Composable task scripts with explicit parameter contracts and structured results.
+- Workflow task implementations and operator-facing diagnostic scripts.
+- Development, packaging, validation and maintenance tooling.
+
+## Runtime topology
+WinUI 3 app (C#) -> Application Core -> CIE Adapter -> Plan Validator -> Capability Registry -> Authorization Gate -> Execution Coordinator -> typed adapter. A capability may route to a native C# adapter or to a named PowerShell module function. Both return the same `CapabilityResult` contract.
+
+## PowerShell hosting
+Prefer in-process PowerShell SDK/runspaces when compatible with the selected .NET runtime and Windows deployment model. If dependency/runtime constraints make that unsuitable, use a narrowly scoped out-of-process worker with a versioned JSON-RPC/stdin-stdout protocol. This is a decision gate, not an excuse to use `powershell.exe -Command` with interpolated user strings.
+
+## Script contract
+Each operation has a manifest: capability ID, module/version, exported function, typed input schema, output schema, permissions, risk, timeout, supported OS versions, idempotency, cancellation and verification. Scripts receive structured parameters and emit structured results. Human-readable host output is supplementary only.
+
+## Isolation and concurrency
+Use dedicated runspaces or a bounded pool; never share mutable session state across conversations. Set execution policy and language restrictions as defense-in-depth, not as the only security boundary. Restrict module paths, environment variables, filesystem scope and child-process creation. Kill/recycle unhealthy workers. Do not grant ambient administrator rights.
+
+## Error model
+Normalize PowerShell errors, terminating exceptions, non-terminating errors, timeout, cancellation, worker crash and malformed output into typed NOVA failures. Capture safe diagnostics; redact secrets and personal content.
+
+## Interop rules
+- C# passes typed DTOs/primitive values, not arbitrary command text.
+- PowerShell returns JSON-compatible objects with schema version and correlation ID.
+- Validate all output at the C# boundary.
+- Scripts cannot self-register privileged capabilities.
+- Capability registration is controlled by signed/trusted manifests or built-in catalog.
+- All external side effects are performed only after the C# authorization gate.
+
+## Why this hybrid
+C# supplies strong application structure, UI integration, compile-time contracts and reliable orchestration. PowerShell supplies deep Windows automation reach and a productive task language. The boundary makes the combination deliberate instead of a loose collection of scripts.

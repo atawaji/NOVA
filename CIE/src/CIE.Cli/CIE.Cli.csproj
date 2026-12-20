@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CIE.Cli</RootNamespace>
+    <AssemblyName>cie</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../CIE.Core/CIE.Core.csproj" />
+    <ProjectReference Include="../CIE.Contracts/CIE.Contracts.csproj" />
+    <ProjectReference Include="../CIE.Storage/CIE.Storage.csproj" />
+    <ProjectReference Include="../CIE.Learning/CIE.Learning.csproj" />
+  </ItemGroup>
+
+</Project>

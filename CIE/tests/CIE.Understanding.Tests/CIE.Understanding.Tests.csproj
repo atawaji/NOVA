@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>CIE.Understanding.Tests</RootNamespace>
+    <AssemblyName>CIE.Understanding.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/CIE.Contracts/CIE.Contracts.csproj" />
+    <ProjectReference Include="../../src/CIE.Text/CIE.Text.csproj" />
+    <ProjectReference Include="../../src/CIE.Understanding/CIE.Understanding.csproj" />
+    <ProjectReference Include="../../src/CIE.Core/CIE.Core.csproj" />
+  </ItemGroup>
+
+</Project>

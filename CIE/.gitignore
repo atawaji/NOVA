@@ -1,0 +1,31 @@
+# Build output
+bin/
+obj/
+*.user
+*.suo
+
+# Test / coverage artifacts
+TestResults/
+*.trx
+*.coverage
+coverage*.json
+coverage*.xml
+
+# Local scratch: ad-hoc probes and smoke-test input files.
+# `tmp/` is never part of a release; the release-check tool lives in `tools/`.
+tmp/
+
+# Learning state written by the CLI during local runs
+cie-learning.json
+*.tmp
+
+# Editor / OS noise
+.vs/
+.vscode/
+.idea/
+*.swp
+.DS_Store
+
+# PolyDev IDE state: command history and per-edit file backups (~166 .bak files).
+# Tooling state, never part of a release package.
+.polydev/

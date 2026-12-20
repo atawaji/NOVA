@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "domain": "General",
+  "vocabulary": [
+    {
+      "canonical": "open",
+      "alternatives": ["launch", "start", "run", "activate"],
+      "direction": "bidirectional",
+      "domain": "Applications"
+    },
+    {
+      "canonical": "close",
+      "alternatives": ["quit", "exit", "shut down"],
+      "direction": "bidirectional",
+      "domain": "Applications"
+    },
+    {
+      "canonical": "search",
+      "alternatives": ["find", "locate", "look for"],
+      "direction": "bidirectional",
+      "domain": "Files"
+    },
+    {
+      "canonical": "delete",
+      "alternatives": ["remove", "erase", "trash"],
+      "direction": "bidirectional",
+      "domain": "Files"
+    },
+    {
+      "canonical": "volume",
+      "alternatives": ["sound level", "loudness"],
+      "direction": "bidirectional",
+      "domain": "System"
+    },
+    {
+      "canonical": "brightness",
+      "alternatives": ["screen brightness", "display brightness"],
+      "direction": "bidirectional",
+      "domain": "System"
+    },
+    {
+      "canonical": "email",
+      "alternatives": ["mail", "message"],
+      "direction": "bidirectional",
+      "domain": "Communication"
+    },
+    {
+      "canonical": "please",
+      "alternatives": ["kindly", "if you would"],
+      "direction": "bidirectional",
+      "domain": "Politeness"
+    }
+  ],
+  "intents": []
+}

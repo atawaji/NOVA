@@ -1,0 +1,1084 @@
+NOVA CIE — COMPLETE REWORK PLAN
+================================
+
+PURPOSE
+-------
+
+The CIE should become the first independently developed and tested component of NOVA. Finish it, stabilize its public API, document it, and prove that it works before beginning the desktop application, Windows integration, automation system, or other NOVA modules.
+
+The objective is to turn the existing Custom Intent Engine into a complete, modular, deterministic natural-language processing and dialogue platform.
+
+This is a rework of the existing engine, not a replacement with a different NLP framework.
+
+
+1. OVERALL ASSESSMENT OF THE EXISTING CIE
+=========================================
+
+The existing archive already provides a meaningful foundation.
+
+Existing implementation:
+- Text normalization
+- Tokenization
+- Stemming
+- Synonym dictionary
+- Pattern matching
+- Entity extraction
+- Intent scoring
+- Conversation context
+- Dialogue management
+- Confidence evaluation
+- Action planning
+- Basic learning and JSON storage
+
+The source includes components such as:
+- IntentEngine.cs
+- Scorer.cs
+- PatternMatcher.cs
+- EntityExtractor.cs
+- DialogueManager.cs
+- ConfidenceEvaluator.cs
+- ActionPlanner.cs
+- LearningStore.cs
+- Normalization, tokenization, stemming, synonyms and vocabulary management
+- A CLI demonstration and xUnit test project
+
+The README describes the engine as rule-based, deterministic, explainable, and independent of LLMs, embeddings and network services.
+
+The current implementation is still a relatively compact engine. It needs stronger separation of responsibilities, more reliable multi-turn conversations, typed data, extensibility and broader testing.
+
+Concrete issues to address:
+1. Conversation state: Dialogue state belongs to the engine instance. Move it into separate conversation sessions.
+2. Context: Context is shared within the engine. Make context session-specific.
+3. Thread safety: Mutable lists and dictionaries are exposed. Use controlled mutation and immutable snapshots.
+4. Slot filling: Answers can become arbitrary text. Validate values against slot definitions.
+5. Dialogue: Ambiguous choices lack a complete resolution flow. Implement explicit disambiguation state.
+6. Learning: Exact learned phrases can force a match. Add validation, review and confidence controls.
+7. Scoring: Fixed weights are not calibrated. Add configurable scoring profiles and evaluation.
+8. Entity extraction: Entity types lack a complete typed validation contract. Add typed entities and validation.
+9. Planning: Plans contain string-based action names. Use structured plan definitions and parameters.
+10. Follow-up confidence: The completed follow-up confidence is not consistently propagated into plan creation. Use the dialogue turn's final assessment.
+11. Persistence: Learning uses JSON directly. Add versioned storage interfaces.
+12. Configuration: Intent definitions are primarily code-configured. Add declarative intent configuration.
+
+A particularly important issue is conversation isolation. If two conversations use the same IntentEngine instance, the current dialogue manager can carry pending questions from one conversation into another. This must be corrected before the engine is suitable for NOVA.
+
+
+2. FINAL CIE ARCHITECTURE
+=========================
+
+Use a modular architecture with a single public entry point.
+
+CIE Public API
+  - Configuration
+  - Sessions
+  - Interpretation
+  - Results
+
+Conversation Orchestrator
+  - Turn management
+  - Context
+  - Dialogue
+  - State transitions
+
+NLP Pipeline
+  - Normalization
+  - Tokenization
+  - Language processing
+
+Knowledge System
+  - Synonyms
+  - Vocabulary
+  - Definitions
+
+Recognition
+  - Patterns
+  - Entities
+  - Intent candidates
+
+Interpretation
+  - Scoring
+  - Confidence
+  - Ambiguity
+
+Dialogue
+  - Slot filling
+  - Follow-ups
+  - Corrections
+
+Planning
+  - Declarative action plans
+
+Storage and Extensibility
+  - Configuration
+  - Learning
+  - Serialization
+  - Diagnostics
+
+The CIE must not execute Windows commands, open applications, manipulate files or perform system operations. It should interpret language and produce structured results.
+
+NOVA will consume those results through its own secure execution layer.
+
+
+3. COMPLETE MODULE REWORK
+=========================
+
+MODULE 1 — CORE ARCHITECTURE
+----------------------------
+Priority: 1
+
+Rework the foundation before expanding NLP functionality.
+
+Required work:
+- Introduce dependency injection.
+- Separate public contracts from internal implementations.
+- Introduce structured configuration.
+- Introduce typed results and error handling.
+- Establish consistent naming conventions.
+- Add logging and diagnostic events.
+- Add cancellation support for asynchronous operations.
+- Define lifecycle management.
+- Prevent mutable internal collections from leaking through public APIs.
+
+The engine should support multiple independent instances and multiple simultaneous conversations.
+
+Proposed public entry point:
+
+    public interface IIntentEngine
+    {
+        IConversationSession CreateSession();
+
+        InterpretationResult Interpret(
+            string input,
+            IConversationSession session);
+    }
+
+A session owns its own dialogue and context. The engine owns shared, read-only intent definitions and processing services.
+
+
+MODULE 2 — TEXT PROCESSING
+--------------------------
+Priority: 1
+
+Expand the existing normalizer, tokenizer and stemmer.
+
+Text normalizer:
+- Unicode normalization.
+- Case normalization.
+- Diacritic handling.
+- Whitespace normalization.
+- Punctuation handling.
+- Contraction normalization.
+- Configurable language rules.
+- Preservation of original input.
+
+Never discard the original input. The engine needs original character positions for entity extraction, explanations and user-facing output.
+
+Tokenizer:
+- Word tokens.
+- Numeric tokens.
+- Decimal numbers.
+- Punctuation tokens.
+- Dates and time expressions.
+- Contractions.
+- Multi-word token spans.
+- Character offsets.
+- Token categories.
+
+Each token should retain its original position and normalized representation.
+
+Stemmer:
+- Retain the current lightweight stemmer.
+- Isolate it behind an interface.
+- Do not let stemming silently change the meaning of proper names, product names or identifiers.
+
+Additional processing:
+- Stop-word management.
+- Phrase segmentation.
+- N-gram generation.
+- Token normalization profiles.
+- Language identification interface.
+
+The first release should concentrate on English. Additional languages should be added as separate, testable processing profiles rather than mixing language-specific rules throughout the codebase.
+
+
+MODULE 3 — VOCABULARY AND SYNONYM SYSTEM
+---------------------------------------
+Priority: 1
+
+Expand the existing SynonymDictionary and UserVocabulary.
+
+Required features:
+- One-way synonym mappings.
+- Bidirectional synonym groups.
+- Multi-word synonyms.
+- Phrase-level alternatives.
+- Context-sensitive synonyms.
+- User-defined vocabulary.
+- Domain-specific vocabulary.
+- Vocabulary import/export.
+- Vocabulary versioning.
+- Conflict detection.
+- Duplicate detection.
+- Enable/disable individual mappings.
+
+Example:
+
+    open:
+      launch
+      start
+      run
+      activate
+
+    close:
+      exit
+      quit
+      terminate
+
+    search:
+      find
+      locate
+      look for
+
+Mappings should be configurable. They should not automatically make every word interchangeable in every context.
+
+Introduce vocabulary namespaces:
+- General
+- Computer
+- Files
+- Applications
+- System
+- Automation
+- Communication
+- UserDefined
+
+This will later allow NOVA to load only the relevant vocabulary for a particular capability domain.
+
+
+MODULE 4 — INTENT DEFINITION SYSTEM
+----------------------------------
+Priority: 1
+
+Evolve the current Intent and Pattern classes into a complete intent definition model.
+
+Each intent should support:
+- ID: stable unique identifier.
+- Name: human-readable name.
+- Description: what the intent means.
+- Domain: functional category.
+- Patterns: recognized language structures.
+- Examples: example user expressions.
+- Required slots: mandatory information.
+- Optional slots: additional information.
+- Constraints: rules for valid values.
+- Priority: recognition preference.
+- Enabled: activation state.
+- Version: definition version.
+- Metadata: extensible attributes.
+
+Pattern system:
+- Required words.
+- Optional words.
+- Alternative phrases.
+- Entity slots.
+- Typed slots.
+- Repeated structures.
+- Optional sections.
+- Ordered and unordered matching where explicitly configured.
+- Phrase boundaries.
+- Negation.
+- Exclusion conditions.
+
+Example:
+
+    intent.WithPattern(
+        PatternBuilder.Create()
+            .Optional("please")
+            .Alternative("open", "launch", "start")
+            .Slot("application", SlotType.Application)
+            .Build()
+    );
+
+The final pattern system must be predictable. It should not match a command merely because a few unrelated words happen to appear in the same sentence.
+
+
+MODULE 5 — ENTITY RECOGNITION AND EXTRACTION
+-------------------------------------------
+Priority: 1
+
+Expand EntityExtractor and EntityType.
+
+Built-in entity categories:
+- Number
+- Decimal
+- Percentage
+- Date
+- Time
+- Duration
+- Email
+- URL
+- File name
+- Application
+- Folder
+- Person
+- Location
+- Custom
+
+Every entity should contain:
+- Entity type.
+- Raw source text.
+- Normalized value.
+- Start and end positions.
+- Confidence.
+- Validation result.
+- Optional resolved value.
+
+Typed slot system:
+
+    public enum SlotType
+    {
+        Text,
+        Number,
+        Decimal,
+        Boolean,
+        Date,
+        Time,
+        Duration,
+        FilePath,
+        Application,
+        Email,
+        Url,
+        Custom
+    }
+
+A slot definition should include its type, required status, validation rules and prompt.
+
+This prevents the engine from accepting arbitrary text where a specific value is expected.
+
+
+MODULE 6 — INTENT RECOGNITION AND MATCHING
+-----------------------------------------
+Priority: 1
+
+Retain the current pattern-matching approach, but separate recognition into independent strategies.
+
+Implement:
+1. Exact phrase matching.
+2. Compiled pattern matching.
+3. Synonym-expanded matching.
+4. Keyword matching.
+5. Example similarity.
+6. Entity-aware matching.
+7. Negation detection.
+8. Context-aware matching.
+
+Each strategy should produce evidence rather than directly deciding the final intent.
+
+The engine then ranks the candidate intents.
+
+Current scoring weights:
+- Pattern matching: 0.62
+- Keyword coverage: 0.20
+- Example similarity: 0.13
+- Conversation context: 0.05
+
+Retain these as an initial baseline, not permanent values.
+
+Rework scoring to include:
+- Configurable weights.
+- Negative evidence.
+- Pattern specificity.
+- Slot completeness.
+- Entity compatibility.
+- Negation conflicts.
+- Intent exclusions.
+- Candidate ranking.
+- Score normalization.
+- Calibration against a test dataset.
+
+Do not allow conversation context to turn an unrelated sentence into a high-confidence command.
+
+
+MODULE 7 — NEGATION AND COMMAND UNDERSTANDING
+---------------------------------------------
+Priority: Major new module
+
+Add this before the CIE is considered complete.
+
+The engine must distinguish between:
+- Open the application.
+- Do not open the application.
+- I want to open the application.
+- I opened the application.
+- Can you open the application?
+- Why does the application open?
+
+These sentences contain related vocabulary but express different intentions or grammatical roles.
+
+Add:
+- Negation detection.
+- Negation scope.
+- Question detection.
+- Command/request detection.
+- Tense indicators.
+- Conditional expressions.
+- Intent exclusions.
+- Entity-to-action relationships.
+
+The first implementation can use deterministic rules and patterns. It does not need a cloud LLM.
+
+
+MODULE 8 — CONFIDENCE AND AMBIGUITY
+----------------------------------
+Priority: 1
+
+Improve ConfidenceEvaluator.
+
+It should consider:
+- Pattern evidence.
+- Candidate separation.
+- Entity validity.
+- Required slots.
+- Negative evidence.
+- Negation.
+- Context relevance.
+- Recognition strategy agreement.
+
+Define decision states:
+- High: strong, unambiguous interpretation.
+- Medium: plausible interpretation requiring care.
+- Low: weak interpretation.
+- None: no reliable interpretation.
+
+Add explicit ambiguity resolution.
+
+If two intents are equally plausible, the CIE should return a structured choice request rather than choosing whichever intent happens to be first.
+
+Preserve the candidates so the dialogue system can resolve the choice in the next turn.
+
+
+MODULE 9 — CONVERSATION AND DIALOGUE MANAGER
+-------------------------------------------
+Critical priority
+
+This requires substantial rework.
+
+The current DialogueManager is useful, but its state management is too simple for NOVA.
+
+New conversation state:
+- Session ID.
+- Current intent.
+- Previous intent.
+- Pending question.
+- Missing slots.
+- Collected slot values.
+- Ambiguity candidates.
+- Conversation history.
+- Context variables.
+- Session creation time.
+- Last activity time.
+
+Dialogue capabilities:
+1. Slot collection.
+2. Multiple missing slots.
+3. Typed answer validation.
+4. Clarification questions.
+5. Ambiguity resolution.
+6. Answer correction.
+7. Cancellation.
+8. Intent replacement.
+9. Conversation reset.
+10. Session timeout.
+11. Conversation history.
+12. Follow-up intent recognition.
+
+Example:
+
+User:
+    Open an application.
+
+CIE:
+    Action: AskForSlot
+    MissingSlot: application
+    Prompt: Which application should I open?
+
+User:
+    Notepad.
+
+CIE:
+    Action: ReadyForPlanning
+    Intent: application.open
+    Slots:
+      application: Notepad
+
+The CIE should not execute anything. It returns the resolved interpretation.
+
+Essential correction:
+
+Each conversation must have its own independent dialogue state.
+
+Do not keep one global pending question inside the engine.
+
+
+MODULE 10 — CONTEXT AND MEMORY
+-----------------------------
+Priority: Major rework
+
+Separate short-term conversational context from long-term learned information.
+
+Short-term context:
+- Recent intents.
+- Current topic.
+- Current task.
+- Pending questions.
+- Recent entities.
+- Relevant previous slot values.
+
+Long-term knowledge:
+- User vocabulary.
+- Approved corrections.
+- Custom synonyms.
+- Intent aliases.
+- Preferences that the host application chooses to provide.
+
+The CIE should not independently decide to collect sensitive personal information.
+
+Context should have configurable retention limits and explicit reset functionality.
+
+
+MODULE 11 — LEARNING AND CORRECTION SYSTEM
+-----------------------------------------
+Priority: Major rework
+
+The existing Learner and LearningStore are a useful starting point.
+
+Learning should become a controlled process.
+
+Implement:
+- Correction capture.
+- Exact phrase learning.
+- Vocabulary learning.
+- Synonym suggestions.
+- User-approved mappings.
+- Correction history.
+- Confidence tracking.
+- Duplicate detection.
+- Reversal of incorrect learning.
+- Export/import.
+- Schema versioning.
+
+A learned phrase must not automatically become an unquestionable command.
+
+Distinguish:
+- A user-approved exact phrase mapping.
+- An unreviewed suggested mapping.
+- A repeatedly observed phrase.
+- A rejected mapping.
+
+Store these as different learning states.
+
+
+MODULE 12 — ACTION PLANNING
+---------------------------
+Priority: 1
+
+Keep the current declarative planner, but improve its output.
+
+The CIE should produce a structured plan containing:
+- Plan ID.
+- Intent ID.
+- Steps.
+- Typed parameters.
+- Dependencies.
+- Required permissions metadata.
+- Preconditions.
+- Expected outcomes.
+- Confidence.
+- Missing information.
+- Risk classification metadata.
+- Plan status.
+
+Illustrative JSON contract:
+
+    {
+      "intent": "application.open",
+      "status": "ready",
+      "steps": [
+        {
+          "action": "application.launch",
+          "parameters": {
+            "application": "Notepad"
+          }
+        }
+      ]
+    }
+
+This is an illustrative data contract, not an instruction to execute the action.
+
+The CIE must never assume that an action exists merely because an intent was recognized. The host application must validate the plan against its own capability registry.
+
+
+MODULE 13 — DECLARATIVE CONFIGURATION
+------------------------------------
+Priority: Major new module
+
+Add support for defining intents through configuration files.
+
+Example:
+
+    CIE/
+      Configuration/
+        intents/
+          general.json
+          applications.json
+          files.json
+          system.json
+        vocabulary/
+          general.json
+          computer.json
+        entities/
+          built-in.json
+
+Support:
+- JSON intent definitions.
+- Configuration validation.
+- Schema versions.
+- Duplicate detection.
+- Configuration reload.
+- Definition diagnostics.
+- Import/export.
+
+This will later allow NOVA to add capabilities without changing the underlying NLP implementation.
+
+
+MODULE 14 — PUBLIC API AND INTEGRATION CONTRACTS
+-----------------------------------------------
+Priority: 1
+
+Design a stable public API for future applications.
+
+The CIE should expose:
+- Engine configuration.
+- Intent registration.
+- Entity registration.
+- Vocabulary registration.
+- Session creation.
+- Interpretation.
+- Session continuation.
+- Session cancellation.
+- Learning.
+- Diagnostics.
+- Plan generation.
+- Configuration loading.
+
+The public result should distinguish between:
+- Recognized
+- NeedsClarification
+- NeedsDisambiguation
+- ReadyForPlanning
+- Rejected
+- Unknown
+
+Do not make external applications inspect internal classes to understand the result.
+
+
+4. NEW PROJECT STRUCTURE
+========================
+
+Target organization:
+
+CustomIntentEngine/
+  CIE.sln
+  global.json
+  Directory.Build.props
+  Directory.Packages.props
+  README.md
+  CHANGELOG.md
+  LICENSE
+
+  src/
+    CIE.Core/
+      Engine/
+      Configuration/
+      Sessions/
+      Results/
+      Diagnostics/
+      DependencyInjection/
+
+    CIE.Contracts/
+      Engine/
+      Sessions/
+      Intents/
+      Entities/
+      Slots/
+      Dialogue/
+      Planning/
+      Learning/
+
+    CIE.Text/
+      Normalization/
+      Tokenization/
+      Stemming/
+      Segmentation/
+      Language/
+
+    CIE.Vocabulary/
+      Synonyms/
+      StopWords/
+      UserVocabulary/
+      Domains/
+      Learning/
+
+    CIE.Entities/
+      Extraction/
+      Recognition/
+      Types/
+      Validation/
+      BuiltIn/
+
+    CIE.Intents/
+      Definitions/
+      Patterns/
+      Matching/
+      Candidates/
+      Registry/
+
+    CIE.Classification/
+      Scoring/
+      Evidence/
+      Ranking/
+      Confidence/
+      Ambiguity/
+
+    CIE.Understanding/
+      Negation/
+      Questions/
+      Commands/
+      Conditions/
+      Relationships/
+
+    CIE.Dialogue/
+      Orchestration/
+      SlotFilling/
+      Clarification/
+      Disambiguation/
+      Context/
+      ConversationHistory/
+
+    CIE.Planning/
+      Plans/
+      Steps/
+      Parameters/
+      Validation/
+
+    CIE.Learning/
+      Corrections/
+      PhraseLearning/
+      VocabularyLearning/
+      Review/
+
+    CIE.Storage/
+      Abstractions/
+      Json/
+      Serialization/
+      Migrations/
+
+    CIE.Cli/
+      Commands/
+      Diagnostics/
+      Program.cs
+
+  tests/
+    CIE.Core.Tests/
+    CIE.Text.Tests/
+    CIE.Vocabulary.Tests/
+    CIE.Entities.Tests/
+    CIE.Intents.Tests/
+    CIE.Classification.Tests/
+    CIE.Understanding.Tests/
+    CIE.Dialogue.Tests/
+    CIE.Planning.Tests/
+    CIE.Learning.Tests/
+    CIE.Integration.Tests/
+    CIE.Regression.Tests/
+    CIE.Concurrency.Tests/
+
+  benchmarks/
+    CIE.Benchmarks/
+
+  configuration/
+    intents/
+    vocabulary/
+    entities/
+
+  samples/
+    BasicRecognition/
+    Conversation/
+    CustomIntents/
+
+  docs/
+    ARCHITECTURE.md
+    API.md
+    NLP_PIPELINE.md
+    INTENT_DEFINITIONS.md
+    DIALOGUE_SYSTEM.md
+    SCORING.md
+    LEARNING.md
+    CONFIGURATION.md
+    TESTING.md
+    SECURITY.md
+    CHANGELOG.md
+
+This is the target organization. Migrate in stages; do not create every project immediately and leave empty projects behind.
+
+
+5. TECHNOLOGY DECISIONS
+=======================
+
+The current CIE targets .NET 8. That version reached end of support on November 10, 2026. It should not remain the foundation of a new project.
+
+Recommended framework:
+- Framework: .NET 10 LTS
+- Language: C# 14
+- Editor: VS Code
+- Test framework: xUnit
+- Configuration: JSON
+- Initial storage: JSON behind storage interfaces
+- Future storage: SQLite adapter
+- Benchmarking: BenchmarkDotNet
+- Logging: Microsoft.Extensions.Logging abstractions
+- Architecture: Modular libraries
+- AI dependency: None required
+
+Use .NET 10 LTS rather than .NET 11 STS for this foundation because the longer support window is more appropriate for a reusable platform component.
+
+Keep the core CIE cross-platform. Do not introduce WinUI, Windows APIs or NOVA-specific dependencies into it.
+
+
+6. REWORK PHASES AND IMPLEMENTATION ORDER
+=========================================
+
+Each phase must pass its acceptance criteria before moving on.
+
+PHASE 0 — PRESERVE AND AUDIT
+- Back up the original ZIP.
+- Remove generated build output from the working source.
+- Inventory all active source files.
+- Record current behavior.
+- Establish a baseline regression suite.
+Exit criterion: Existing behavior is documented and reproducible.
+
+PHASE 1 — FOUNDATION
+- Upgrade to .NET 10.
+- Create solution and project boundaries.
+- Create public contracts.
+- Implement configuration and dependency injection.
+- Establish error and diagnostic models.
+Exit criterion: Clean build and stable public API.
+
+PHASE 2 — TEXT ENGINE
+- Rework normalization.
+- Rework tokenizer.
+- Improve stemming.
+- Add phrase segmentation.
+- Preserve source offsets.
+Exit criterion: Comprehensive text-processing tests pass.
+
+PHASE 3 — VOCABULARY
+- Rework synonyms.
+- Add domain vocabularies.
+- Add phrase alternatives.
+- Add vocabulary import/export.
+- Add validation and conflict handling.
+Exit criterion: Vocabulary behaves predictably across domains.
+
+PHASE 4 — INTENT DEFINITIONS
+- Rework intent model.
+- Rework pattern builder.
+- Add typed slots.
+- Add declarative definitions.
+- Add intent registry.
+Exit criterion: Intents can be registered and validated without modifying engine internals.
+
+PHASE 5 — ENTITY ENGINE
+- Rework extraction.
+- Add typed entities.
+- Add value normalization.
+- Add entity validation.
+- Add overlap resolution.
+Exit criterion: Entities are correctly extracted and validated.
+
+PHASE 6 — RECOGNITION ENGINE
+- Rework matching.
+- Add recognition strategies.
+- Improve scoring.
+- Add ranking and evidence.
+- Add confidence and ambiguity.
+Exit criterion: Recognition is explainable and evaluated against a test corpus.
+
+PHASE 7 — LANGUAGE UNDERSTANDING
+- Add negation.
+- Add question detection.
+- Add command detection.
+- Add conditional handling.
+- Add exclusion rules.
+Exit criterion: The engine distinguishes commands from related non-command sentences.
+
+PHASE 8 — DIALOGUE ENGINE
+- Implement independent sessions.
+- Implement typed slot filling.
+- Implement clarification.
+- Implement disambiguation.
+- Implement cancellation and reset.
+- Implement conversation context.
+Exit criterion: Multiple conversations work independently.
+
+PHASE 9 — LEARNING
+- Implement corrections.
+- Add approval states.
+- Add versioned persistence.
+- Add learning review.
+- Add rollback.
+Exit criterion: Learning is controllable and does not silently override recognition.
+
+PHASE 10 — PLANNING
+- Rework plan contracts.
+- Add typed parameters.
+- Add preconditions and dependencies.
+- Add plan validation.
+- Add structured serialization.
+Exit criterion: The CIE produces validated, declarative plans.
+
+PHASE 11 — INTEGRATION AND CLI
+- Build a complete CLI.
+- Add configuration loading.
+- Add diagnostics.
+- Add API documentation.
+- Add integration samples.
+Exit criterion: A separate application can use CIE without accessing internal code.
+
+PHASE 12 — QUALITY AND RELEASE
+- Regression testing.
+- Concurrency testing.
+- Performance benchmarks.
+- Memory tests.
+- API compatibility checks.
+- Documentation review.
+- Release packaging.
+Exit criterion: CIE 1.0 release candidate passes all release gates.
+
+
+7. TESTING REQUIREMENTS
+=======================
+
+The current README reports 49 passing tests, but that is not enough to establish production readiness. The test suite needs to grow alongside the architecture.
+
+Testing groups:
+- Unit tests: individual components.
+- Integration tests: complete processing pipeline.
+- Regression tests: existing recognized expressions.
+- Dialogue tests: multi-turn conversations.
+- Concurrency tests: independent simultaneous sessions.
+- Configuration tests: valid and invalid intent definitions.
+- Learning tests: corrections and persistence.
+- Performance tests: processing speed and allocations.
+- Stress tests: large vocabulary and intent collections.
+- Fuzz tests: unexpected and malformed text inputs.
+
+Required behavioral test examples:
+- Open Notepad.
+- Please open Notepad.
+- Can you open Notepad?
+- Do not open Notepad.
+- Why is Notepad open?
+- I opened Notepad yesterday.
+- Open Notepad and Calculator.
+- Open an application.
+- Open the wrong application.
+
+These examples should not all produce the same result.
+
+Critical multi-session test:
+
+Session A:
+    Open an application.
+
+CIE:
+    Which application?
+
+Session B:
+    Find a file.
+
+CIE:
+    Which file?
+
+Session A:
+    Notepad.
+
+Expected: Session A completes its own pending request.
+
+Session B must remain unchanged.
+
+This test is a release blocker.
+
+
+8. CIE 1.0 RELEASE REQUIREMENTS
+===============================
+
+Do not begin the rest of NOVA simply because the CIE recognizes a few commands.
+
+CIE 1.0 acceptance checklist:
+
+[ ] All projects build successfully on .NET 10.
+[ ] All existing useful behavior has regression tests.
+[ ] Text processing preserves original character positions.
+[ ] Intent definitions support typed required and optional slots.
+[ ] Entity extraction validates its output.
+[ ] Scoring returns ranked candidates and evidence.
+[ ] Negation and ambiguity are handled explicitly.
+[ ] Conversation sessions are independent.
+[ ] Multi-turn slot filling supports validation and correction.
+[ ] Learning is versioned and reviewable.
+[ ] Action plans are declarative and validated.
+[ ] Configuration can be loaded without recompiling the engine.
+[ ] CLI can demonstrate the complete pipeline.
+[ ] Concurrency and performance tests pass.
+[ ] Documentation and integration examples are complete.
+[ ] No mandatory LLM, cloud service or network dependency exists.
+
+This checklist is a release gate, not a claim that the current CIE already satisfies these requirements.
+
+
+9. WHAT THE FINISHED CIE SHOULD PROVIDE TO NOVA
+===============================================
+
+When CIE 1.0 is complete, NOVA should be able to call it without knowing how the internal NLP pipeline works.
+
+Intended flow:
+
+1. Input from NOVA: text from keyboard, GUI or voice transcription.
+2. CIE interpretation: intent, entities, slots, context and confidence.
+3. CIE result: recognized, clarification, disambiguation or plan.
+4. NOVA application: validates permissions and decides whether an action can proceed.
+
+The CIE should remain reusable outside NOVA. It should not know about NOVA's GUI, Windows services, files, processes or application registry.
+
+
+10. FINAL DEVELOPMENT DECISION
+==============================
+
+Recommended sequence:
+
+1. Finish CIE 1.0.
+2. Freeze and document its public API.
+3. Create a separate NOVA solution.
+4. Integrate CIE through a project or package reference.
+5. Build NOVA Core around the CIE contracts.
+6. Build the execution and capability systems.
+7. Build the desktop interface.
+8. Add Windows integrations and automation.
+
+Do not start NOVA's desktop interface yet. The CIE is a foundational dependency. Stabilizing it first will prevent the rest of NOVA from being built around unstable NLP contracts.
+
+The first actual coding task should be Phase 0: preserve the original CIE, establish a clean .NET 10 solution, and create the baseline regression tests.
+
+After that, work through the phases in order, with a build and test checkpoint after each one.

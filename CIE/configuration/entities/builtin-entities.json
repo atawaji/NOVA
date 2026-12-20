@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "domain": "Entities",
+  "description": "Reference list of the built-in entity types and what they accept. These mirror CIE.Contracts.EntityTypeDefinition / BuiltInEntities; the file exists so hosts can review and extend the set declaratively.",
+  "entities": [
+    {
+      "name": "Application",
+      "description": "A named application or program",
+      "examples": ["notepad", "calculator", "chrome"],
+      "slotType": "Application",
+      "rejects": ["application", "app", "program"]
+    },
+    {
+      "name": "FilePath",
+      "description": "A file or directory path, including bare filenames with an extension",
+      "examples": ["report.txt", "C:\\Users\\me\\notes.md", "/tmp/data.csv"],
+      "slotType": "FilePath",
+      "rejects": ["file", "document"]
+    },
+    {
+      "name": "Number",
+      "description": "A whole number",
+      "examples": ["0", "75", "1024"],
+      "slotType": "Number",
+      "rejects": ["number", "amount"]
+    },
+    {
+      "name": "Decimal",
+      "description": "A fractional number",
+      "examples": ["0.5", "3.14"],
+      "slotType": "Decimal",
+      "rejects": ["decimal"]
+    },
+    {
+      "name": "Boolean",
+      "description": "A yes/no value",
+      "examples": ["yes", "no", "true", "false"],
+      "slotType": "Boolean",
+      "rejects": ["maybe"]
+    },
+    {
+      "name": "Date",
+      "description": "A calendar date",
+      "examples": ["2026-01-31", "31 January 2026"],
+      "slotType": "Date",
+      "rejects": ["date", "today"]
+    },
+    {
+      "name": "Time",
+      "description": "A time of day",
+      "examples": ["14:30", "9:05"],
+      "slotType": "Time",
+      "rejects": ["time"]
+    },
+    {
+      "name": "Duration",
+      "description": "A length of time",
+      "examples": ["5 minutes", "2 hours", "30s"],
+      "slotType": "Duration",
+      "rejects": ["duration", "while"]
+    },
+    {
+      "name": "Email",
+      "description": "An email address",
+      "examples": ["bob@example.com"],
+      "slotType": "Email",
+      "rejects": ["email", "address"]
+    },
+    {
+      "name": "Url",
+      "description": "An absolute http(s) URL",
+      "examples": ["https://example.com/docs"],
+      "slotType": "Url",
+      "rejects": ["url", "link", "website"]
+    }
+  ]
+}

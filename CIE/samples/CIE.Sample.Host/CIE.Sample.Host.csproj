@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>CIE.Sample.Host</RootNamespace>
+    <AssemblyName>cie-sample-host</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/CIE.Core/CIE.Core.csproj" />
+    <ProjectReference Include="../../src/CIE.Contracts/CIE.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

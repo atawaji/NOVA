@@ -1,0 +1,5 @@
+# Keep shell scripts LF so they stay runnable under bash/WSL
+* text=auto
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
