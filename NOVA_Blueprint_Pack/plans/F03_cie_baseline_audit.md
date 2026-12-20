@@ -236,7 +236,13 @@ filler-skipping between parts, no bag-of-words reordering
   `AppData\Roaming\CloudSyncData\cloudsynchost.exe`, and that folder is empty.
   Nothing was executed to investigate. Owner to verify provenance.
 
-## 10. F03 exit gate status
+## 10. F03 exit gate status (historical discovery snapshot)
+
+> Phase 0 closure update (2026-12-20): this section records the discovery state before
+> adapter code existed. ADR-0001 settled the target framework, and the adapter slice,
+> 57 language tests and Phase 0 Spike C harness are now delivered (see
+> `plans/F03_cie_language_engine_integration_implementation_plan.md`). F03 remains
+> **In progress** for UI/CLI exposure, a live disambiguation case and hardening.
 
 | Item | Status |
 |---|---|

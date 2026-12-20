@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>NOVA.Spike.CapabilityBoundary.Tests</RootNamespace>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\spikes\NOVA.Spike.CapabilityBoundary\NOVA.Spike.CapabilityBoundary.csproj" />
+    <ProjectReference Include="..\..\src\NOVA.Contracts\NOVA.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\NOVA.Language\NOVA.Language.csproj" />
+    <ProjectReference Include="..\..\CIE\src\CIE.Core\CIE.Core.csproj" />
+  </ItemGroup>
+
+</Project>

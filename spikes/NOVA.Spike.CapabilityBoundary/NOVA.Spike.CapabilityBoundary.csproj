@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>NOVA.Spike.CapabilityBoundary</RootNamespace>
+    <AssemblyName>NOVA.Spike.CapabilityBoundary</AssemblyName>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NOVA.Contracts\NOVA.Contracts.csproj" />
+  </ItemGroup>
+</Project>

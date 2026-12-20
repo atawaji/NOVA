@@ -2,8 +2,10 @@
 
 Date: 2026-12-20
 Status: Accepted for NOVA-owned libraries and tests. The WinUI 3 / Windows App SDK
-compatibility part of decision-register item 1 **remains open** (Phase 0 Spike B).
-Supersedes: nothing. Related: `plans/F03_cie_baseline_audit.md`, `docs/DECISION_REGISTER.md` item 1.
+compatibility part of decision-register item 1 is now evidenced and resolved by
+`docs/adr/ADR-0003-winui-packaging-windows-matrix.md` (Phase 0 Spike B).
+Supersedes: nothing. Related: `plans/F03_cie_baseline_audit.md`, `docs/DECISION_REGISTER.md` item 1,
+`docs/adr/ADR-0003-winui-packaging-windows-matrix.md`.
 
 ## Context
 
@@ -53,3 +55,8 @@ sandbox where CIE was reworked, not of this development machine.
 - If the WinUI check fails, the fallback is to retarget NOVA projects to a TFM the
   chosen Windows App SDK supports; that is a `Directory.Build.props` + `global.json`
   change plus a re-run of the suites.
+- Phase 0 update (2026-12-20): the WinUI check passed on Windows build 10.0.26300 x64
+  (Spike B Release build, local launch and self-contained MSIX package). ADR-0003
+  records the WinUI target, packaging baseline and validated support matrix (limited
+  to Windows x64 build 10.0.26300; Windows 10 not yet claimed). The fallback above was
+  not needed.

@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>NOVA.Spike.CieHarness</RootNamespace>
+    <AssemblyName>NOVA.Spike.CieHarness</AssemblyName>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\NOVA.Contracts\NOVA.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\NOVA.Language\NOVA.Language.csproj" />
+  </ItemGroup>
+</Project>

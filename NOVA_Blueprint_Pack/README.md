@@ -32,3 +32,6 @@ NOVA is a native Windows assistant and automation environment with a deliberatel
 
 ## Important status note
 This is a fresh planning baseline, not a claim that any feature has been implemented or that all legacy behaviour is safe. The supplied batch files and CIE archive were inspected at a high level to seed the feature catalogue. Exact command-by-command legacy migration remains an implementation-phase audit deliverable.
+
+## Phase 0 verification record (2026-12-20)
+Phase 0 technical validation is complete; see `docs/PHASE_0_BASELINE_REPORT.md`, `docs/PHASE_0_REVIEW.md`, `docs/DECISION_REGISTER.md` and ADRs `docs/adr/ADR-0001` through `ADR-0004`. The legacy batch audit is `docs/LEGACY_BEHAVIOR_MAP.md` and the CIE baseline audit is `plans/F03_cie_baseline_audit.md`. These records are spike/validation evidence only: no production feature is marked complete, F03 remains In progress, and packaging/clean-VM limits are carried into F29.

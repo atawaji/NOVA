@@ -15,3 +15,27 @@ Use temporary directories, disposable test processes, mock adapters and virtuali
 
 ## Quality gates
 No merge with failing tests, unreviewed PowerShell, missing permission tests, unversioned schema changes, or undocumented architecture changes. Record exact environment and commands for integration tests.
+
+## Phase 0 test baseline (2026-12-20)
+Environment: Windows x64 build `10.0.26300`, .NET SDKs `10.0.405` and `8.0.424`, runtimes `10.0.16` and `8.0.30`, Pester `6.3.0`, PSScriptAnalyzer `1.25.0`, target PowerShell `7.6.11`.
+
+Commands (from repository root):
+
+```powershell
+pwsh -NoLogo -NoProfile -File eng\verify-pack.ps1
+pwsh -NoLogo -NoProfile -File eng\check-powershell.ps1
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <path-to-pwsh-7.6.11>\pwsh.exe
+```
+
+Baseline results:
+
+| Layer | Result |
+|---|---|
+| `dotnet test NOVA.sln -c Release` | **92 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 57, `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** across 14 projects (`net8.0`), CIE unmodified |
+| Pester `tests/PowerShell` | `NovaSpikeModule.Tests.ps1`: **11 passed, 0 failed** |
+| PSScriptAnalyzer via `eng/check-powershell.ps1` | **0 findings** across 7 NOVA-owned PowerShell files |
+| Spikes A-E harnesses | Spike A build + measurements PASS; B Release build + MSIX publish PASS (interactive launch manually verified exit 0); C, D, E harnesses PASS and write JSON reports to `artifacts/phase0/` |
+| Blueprint pack | `eng/verify-pack.ps1`: 96 indexed files, 96 matching hashes, 0 mismatches |
+
+`eng/verify-phase0.ps1` runs these checks in order (Debug/Release builds, NOVA tests, CIE tests, Spikes A-E, Pester, PSScriptAnalyzer) and is the same pipeline invoked by `.github/workflows/ci.yml`. Limitations: hosted GitHub Actions has not run because there is no remote; Spike B local launch was a separate manual probe; no clean-VM, ARM64/x86 or Windows 10 test was performed. Test safety was respected: spikes use temporary directories, mock stores and disposable workers only.

@@ -7,37 +7,79 @@ the NOVA PowerShell host once that component exists.
 
 ## Status
 
-Planning baseline plus the first F03 slice (language contracts and the CIE adapter).
-There is no desktop app or executable yet. Live phase milestones, feature status and
-debugging gates are tracked in [`PROGRESS.md`](PROGRESS.md).
+**Phase 0 (repository and technical validation) is complete as of 2026-12-20**, with
+evidence, limitations and carried-forward work recorded in [`PROGRESS.md`](PROGRESS.md),
+[`NOVA_Blueprint_Pack/docs/PHASE_0_BASELINE_REPORT.md`](NOVA_Blueprint_Pack/docs/PHASE_0_BASELINE_REPORT.md)
+and [`NOVA_Blueprint_Pack/docs/PHASE_0_REVIEW.md`](NOVA_Blueprint_Pack/docs/PHASE_0_REVIEW.md).
+Phase 0 delivered the CIE baseline audit, the first F03 language contracts/adapter slice,
+Spikes A-E, WinUI 3 build/launch/MSIX evidence, the SQLite persistence baseline and the
+CI verification pipeline.
+
+There is still **no production desktop app, PowerShell automation host or runnable
+feature**. F03 remains In progress (UI/CLI exposure, a deterministic live disambiguation
+case and timeout/telemetry/privacy hardening remain); every other feature is Not started.
+The WinUI app and libraries under `spikes/` are validation code only.
+
+Key Phase 0 limitations (details in the ADRs and baseline report):
+
+- Validated platform is limited to Windows x64 build `10.0.26300` with .NET SDK
+  `10.0.405` / `8.0.424` and target PowerShell `7.6.11`. Windows 10 support is not
+  promised; clean-VM, x86/ARM64 and other OS builds were not tested.
+- Hosted GitHub Actions has not run because the repository has no remote; the workflow
+  `.github/workflows/ci.yml` runs the same `eng/verify-phase0.ps1` pipeline verified
+  locally.
+- The optional `winapp` CLI was unavailable locally; the WinUI build/launch/MSIX proof
+  used the .NET CLI directly.
+- The MSIX is unsigned; packaged PowerShell worker launch, signing and clean-VM
+  install/update validation are F29 deliverables.
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
 | `PROGRESS.md` | Living build tracker: phase milestones, feature status, gates, debugging milestones and evidence log. |
-| `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans). Start at its `README.md`. |
-| `CIE/` | Vendored Custom Intent Engine — deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
+| `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans, ADRs and Phase 0 reports). Start at its `README.md`. |
+| `CIE/` | Vendored Custom Intent Engine - deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
 | `src/NOVA.Contracts/` | Shared contracts; `Language/` holds `ILanguageService`, `InterpretationEnvelope` and friends. References no engine assembly. |
 | `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` (`CieLanguageService`, `InterpretationMapper`). |
-| `tests/NOVA.Language.Tests/` | Contract, integration, failure, concurrency and architecture tests. |
+| `tests/NOVA.Language.Tests/` | Contract, integration, failure, concurrency and architecture tests (57). |
+| `spikes/NOVA.Spike.PowerShell/` | Spike A: in-process SDK vs out-of-process worker protocol prototype, worker script and allowlisted module. |
+| `spikes/NOVA.Spike.WinUI/` | Spike B: minimal WinUI 3 app for Release build, local launch and MSIX publish validation. |
+| `spikes/NOVA.Spike.CieHarness/` | Spike C: console harness proving CIE adapter sessions, planning and clarification without OS actions. |
+| `spikes/NOVA.Spike.CapabilityBoundary/` | Spike D: plan validation, authorization, confirmation, cancellation and audit prototype. |
+| `spikes/NOVA.Spike.Persistence/` | Spike E: SQLite migrations, repositories, backup/restore and schema-rejection prototype. |
+| `tests/NOVA.Spike.CapabilityBoundary.Tests/` | 17 xUnit tests for the capability boundary prototype. |
+| `tests/NOVA.Spike.Persistence.Tests/` | 18 xUnit tests for the persistence prototype. |
+| `tests/PowerShell/` | Pester tests for the Spike A module (11 tests). |
+| `eng/` | Verification scripts: `verify-pack.ps1`, `check-powershell.ps1`, `verify-phase0.ps1`. |
+| `.github/workflows/ci.yml` | CI definition mirroring the local Phase 0 verification pipeline. |
 | `_LEGACY/` | Legacy batch scripts (`Bot.bat`, `Bot2.bat`), audited statically (never executed); see `NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`. |
 
-Key decisions live in `NOVA_Blueprint_Pack/docs/adr/`; the F03 baseline audit is
+Key decisions live in `NOVA_Blueprint_Pack/docs/adr/` (ADR-0001 through ADR-0004) and
+`NOVA_Blueprint_Pack/docs/DECISION_REGISTER.md`; the F03 baseline audit is
 `NOVA_Blueprint_Pack/plans/F03_cie_baseline_audit.md` and the legacy audit is
 `NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`.
 
 ## Build and test
 
 Requirements: .NET SDK 10.0.x for NOVA (pinned by the root `global.json`) and .NET SDK
-8.0.x for CIE's own solution (`CIE/global.json`).
+8.0.x for CIE's own solution (`CIE/global.json`). PowerShell checks used Pester `6.3.0`,
+PSScriptAnalyzer `1.25.0`, and the Spike A target uses PowerShell `7.6.11`.
 
 ```powershell
 dotnet build NOVA.sln
-dotnet test  NOVA.sln            # NOVA tests (net10.0), 57 at time of writing
+dotnet test  NOVA.sln            # NOVA tests (net10.0), 92 at time of writing
 
 dotnet test  CIE/CIE.sln         # CIE suite (net8.0), 191 tests; CIE's global.json selects SDK 8
+
+# Full Phase 0 pipeline (pack verify, Debug/Release builds, NOVA/CIE tests, Spikes A-E,
+# Pester 11/0 and PSScriptAnalyzer 0 findings). Use a PowerShell 7.6.11 path for the
+# Spike A worker comparison.
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <path-to-pwsh-7.6.11>\pwsh.exe
 ```
+
+Generated Phase 0 reports and packages (`artifacts/`, `AppPackages/`, `*.msix`) are local
+build evidence and are ignored by git.
 
 ## Rules of the road
 

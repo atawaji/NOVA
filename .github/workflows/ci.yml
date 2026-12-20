@@ -1,0 +1,56 @@
+name: NOVA CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-validation:
+    name: Windows build, tests and Phase 0 spikes
+    runs-on: windows-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up .NET SDKs
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Install PowerShell test modules
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $required = @(
+            @{ Name = 'Pester'; Version = '6.3.0' }
+            @{ Name = 'PSScriptAnalyzer'; Version = '1.25.0' }
+          )
+          foreach ($module in $required) {
+            $available = Get-Module -ListAvailable -Name $module.Name |
+              Where-Object { $_.Version.ToString() -eq $module.Version }
+            if (-not $available) {
+              Install-Module -Name $module.Name -RequiredVersion $module.Version `
+                -Scope CurrentUser -Force -Repository PSGallery
+            }
+          }
+
+      - name: Run Phase 0 verification pipeline
+        shell: pwsh
+        run: ./eng/verify-phase0.ps1
+
+      - name: Upload Phase 0 evidence reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase0-evidence-${{ github.run_id }}
+          path: artifacts/phase0/*.json
+          if-no-files-found: warn
+          retention-days: 30

@@ -1,0 +1,17 @@
+﻿<Window
+    x:Class="NovaSpikeWinUI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="NOVA Phase 0 Spike B">
+    <Grid x:Name="RootGrid" Padding="24" RowSpacing="12" Loaded="OnLoaded">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="NOVA Spike B" Style="{StaticResource TitleTextBlockStyle}" />
+        <Button Grid.Row="1" x:Name="ProbeButton" Content="Run build probe" Click="OnProbeClick" AutomationProperties.Name="Run build probe" />
+        <TextBlock Grid.Row="2" x:Name="StatusText" Text="WinUI 3 / Windows App SDK initialized." TextWrapping="Wrap" />
+    </Grid>
+</Window>
+

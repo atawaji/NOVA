@@ -59,27 +59,43 @@ Source blueprint references:
 ## Current snapshot
 
 - **As of:** 2026-12-20
-- **Last commit:** `01d016c` - living build progress tracker; the legacy batch audit
-  is committed in the next slice commit.
-- **Overall build status:** Build phases in progress; no phase gate has been signed off
-  yet; no runnable NOVA desktop app or executable exists.
-- **Phase 0:** In progress (baseline import, CIE audit, `net10.0` target decision and
-  legacy static audit complete; Spikes A-E, WinUI matrix, CI and baseline report pending).
-- **Phases 1-9:** Phase 2 has one early adapter slice (F03); all other feature work is
-  not started.
+- **Last commit:** Phase 0 closure slice (current `HEAD`): Spikes A-E, Phase 0 ADRs/reports,
+  CI verification pipeline and this tracker update.
+- **Overall build status:** Phase 0 complete; build phases 1-9 in progress/not started;
+  no production NOVA desktop app, PowerShell host or runnable feature exists yet.
+- **Phase 0:** Complete - gate met with recorded limitations. Baseline import, CIE audit,
+  `net10.0` target decision, legacy static audit, Spikes A-E, WinUI/MSIX proof, SQLite
+  baseline, CI workflow/local pipeline, baseline report and review are recorded.
+  Hosted CI has not run (no remote); WinUI/Spike validation is limited to Windows x64
+  build `10.0.26300`; packaged worker launch, signing and clean-VM validation remain F29.
+- **Phases 1-9:** Phase 2 has one early adapter slice (F03, In progress); all other feature
+  work is not started.
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
-**Verified baseline (2026-12-20, Windows `win-x64` OS 10.0.26300, SDKs 8.0.424 and
-10.0.405):**
+**Verified baseline (2026-12-20, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
+target PowerShell 7.6.11):**
 
 | Check | Result |
 |---|---|
-| `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; CIE pre-existing warnings only in full builds |
-| `dotnet build NOVA.sln -c Release` | 0 errors; 5 pre-existing CIE warnings |
-| `dotnet test NOVA.sln -c Release` | 57 passed, 0 failed (`net10.0`) |
-| `dotnet test CIE/CIE.sln` | 14 projects, 191 passed, 0 failed (`net8.0`), unchanged |
-| `NOVA_Blueprint_Pack/SHA256SUMS.txt` | 91 files, 0 mismatches |
+| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline; hosted GitHub Actions not run (no remote) |
+| `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; only 5 pre-existing CIE warnings in full builds |
+| `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
+| `dotnet test NOVA.sln -c Release` | **92 passed, 0 failed** (`net10.0`): language 57, capability boundary 17, persistence 18 |
+| `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
+| Pester `tests/PowerShell` | **11 passed, 0 failed** (Pester 6.3.0) |
+| `eng/check-powershell.ps1` | **0 findings** across 7 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
+| `NOVA_Blueprint_Pack/SHA256SUMS.txt` | **96 files** indexed/hashed, 0 mismatches (`eng/verify-pack.ps1`) |
+
+**Spike measurements (local single-host 2026-12-20, not performance guarantees):**
+
+| Spike | Result |
+|---|---|
+| A - PowerShell runtime | Target `pwsh 7.6.11`: in-process cold median 27.643 ms, warm 0.432 ms, p95 0.550 ms, WS 95.79 MB; worker cold median 1,264.69 ms, warm 1.796 ms, p95 2.591 ms, WS 98.8 MB, private 39.81 MB. Cancellation/timeouts 264.80-295.06 ms. ADR-0002 selects out-of-process worker default. |
+| B - WinUI 3 / MSIX | Release build 0 warnings/0 errors; local launch wrote `window-loaded` and exited 0; unsigned self-contained MSIX 60,152,432 bytes. ADR-0003 narrows validated matrix to Windows x64 build `10.0.26300`. |
+| C - CIE harness | 2 isolated sessions; `open notepad` -> `ReadyForPlanning` declarative proposal; clarification -> `AskForSlot` then follow-up resolves in-session; cross-session follow-up rejected; no new OS processes. |
+| D - Capability boundary | Plan validation, deny-by-default authorization, exact-plan-hash single-use confirmation, cancellation and 36 audit events; no parameter content in audit; 17 tests. |
+| E - SQLite | SQLite 3.54.0, schema v2 WAL migrations, rollback/commit, future/corrupt/schema rejection, escaped LIKE wildcards, backup 13.709 ms / restore 11.815 ms, 4 x 8 = 32 concurrent inserts; 18 tests. ADR-0004. |
 
 **Completed slices / commits**
 - `9648b2d` - baseline import: blueprint pack, vendored CIE, legacy scripts, git setup.
@@ -88,25 +104,36 @@ Source blueprint references:
   adapter, 57 tests, ADR-0001 (partial decision 1), docs/status updates.
 - `01d016c` - living `PROGRESS.md` tracker with phases 0-9, F01-F30 status, Program
   Completion Declaration and debugging milestones D0-D9; workflow rules and README wired.
-- Legacy batch static audit (`NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`, committed
-  with this tracker update): complete line/label inventory of both scripts, defects,
-  dispositions and required tests; scripts not executed.
+- `b434017` - complete legacy batch static audit (`NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`).
+- Phase 0 closure slice (current `HEAD`) - Spikes A-E implementations/harnesses/tests,
+  ADR-0002/0003/0004, Phase 0 baseline report/review, decision register updates, `eng/`
+  verification scripts and `.github/workflows/ci.yml`; pack 96/96 verified.
 
 **Open decisions (from `docs/DECISION_REGISTER.md`)**
-1. WinUI 3 / Windows App SDK support matrix - .NET target settled (`net10.0` for
-   NOVA-owned projects, CIE stays `net8.0`); WinUI compatibility open (Phase 0 Spike B).
-2. PowerShell in-process SDK/runspaces vs out-of-process worker (Spike A).
-3. PowerShell version and module compatibility target (Spike A).
-4. MSIX packaging of the chosen PowerShell runtime (Spike A/B and F29).
-5. Minimum Windows 10 edition/build, if retained (Spike B and F29).
+1. ~~WinUI 3 / Windows App SDK support matrix~~ - **Resolved** by ADR-0001 + ADR-0003:
+   NOVA libraries/tests `net10.0`; CIE `net8.0`; WinUI 3 via `Microsoft.WindowsAppSDK 2.7.2`
+   on `net10.0-windows10.0.19041.0`; validated Windows x64 build `10.0.26300` only.
+2. ~~PowerShell in-process SDK/runspaces vs out-of-process worker~~ - **Resolved** by
+   ADR-0002: out-of-process worker is production default; in-process SDK only for trusted
+   host-internal low-latency cases, never untrusted modules.
+3. ~~PowerShell version and module compatibility target~~ - **Resolved** by ADR-0002:
+   target PowerShell `7.6.11` / `Microsoft.PowerShell.SDK 7.6.11`; 7.7.1 passed the spike
+   worker but its SDK line targets `net11.0`, so moving needs a new ADR.
+4. ~~MSIX packaging of the chosen PowerShell runtime~~ - **Resolved in principle** by
+   ADR-0003: self-contained WinUI 3 MSIX proven; worker scripts/modules ship as
+   integrity-verified assets with a bundled or checked pinned runtime. End-to-end packaged
+   worker launch, signing and clean-VM install/update remain F29 validation.
+5. ~~Minimum Windows 10 edition/build, if retained~~ - **Resolved** by ADR-0003: Windows 10
+   support is not promised; manifest floor `10.0.17763.0` is metadata; only Windows x64
+   build `10.0.26300` is validated.
 6. Plugin isolation boundary and trust model (F23, Phase 9).
 7. Voice provider and offline speech quality (F20, Phase 8).
 8. Whether CLI ships in the consumer build or stays a developer tool (F22, Phase 7).
 
 **Known early-order note:** the F03 adapter slice was built during Phase 0 discovery
-before Phase 0 and Phase 1 gates passed. It is bounded to contracts, mapper, adapter and
-tests; it does not pass the Phase 2 gate and F03 remains In progress. No gate is
-retroactively considered passed.
+before Phase 0 and Phase 2 gates passed. It is bounded to contracts, mapper, adapter and
+tests; it does not pass the Phase 2 gate and F03 remains In progress. No feature is marked
+Done by Phase 0 evidence. No gate is retroactively considered passed.
 
 ---
 
@@ -114,7 +141,7 @@ retroactively considered passed.
 
 | Phase | Name | Features | Status | Gate summary |
 |---|---|---|---|---|
-| 0 | Repository and technical validation | spikes A-E, legacy audit, CI | **In progress** | Clean reproducible build, hybrid boundary proven, no unresolved critical security design |
+| 0 | Repository and technical validation | spikes A-E, legacy audit, CI | **Complete** (2026-12-20) | Clean reproducible build, hybrid boundary proven, no unresolved critical security design; gate met with recorded limitations (hosted CI unrun, validated matrix Windows build 10.0.26300 x64 only, F29 packaging follow-up) |
 | 1 | Application foundation | F01, F26, F28 | Not started | Desktop shell starts, routes work, logs privacy-safe, settings migrate safely |
 | 2 | Language and conversation | F02, F03, F04, F17 | **In progress** (F03 slice only) | Deterministic interpretation and isolated sessions; no execution path from NLP alone |
 | 3 | Capability and security core | F05, F06, F07 | Not started | End-to-end proof of deny-by-default and exact-plan confirmation |
@@ -140,7 +167,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 |---|---|---|---|---:|---|
 | F01 | Desktop shell and navigation | P0 | 1 | Not started | No WinUI project yet (depends on Spike B) |
 | F02 | Assistant conversation | P0 | 2 | Not started | No UI or conversation service yet |
-| F03 | CIE language engine integration | P0 | 2 | **In progress** | Contracts + adapter + mapper + 57 tests (`4583f03`). Remaining: presentation/CLI exposure, live end-to-end disambiguation case, timeout/telemetry/recovery/privacy hardening, final exit evidence |
+| F03 | CIE language engine integration | P0 | 2 | **In progress** | Contracts + adapter + mapper + 57 tests (`4583f03`); Spike C harness passed Phase 0 baseline proof (2 isolated sessions, intent + clarification, no OS action). Remaining: presentation/CLI exposure, live end-to-end disambiguation case, timeout/telemetry/recovery/privacy hardening, final exit evidence |
 | F04 | Dialogue, clarification and context | P0 | 2 | Not started | - |
 | F05 | Capability registry | P0 | 3 | Not started | - |
 | F06 | Planning and execution pipeline | P0 | 3 | Not started | - |
@@ -199,7 +226,7 @@ Every slice must satisfy these before its phase gate or feature can be marked Do
 
 ## Phase 0 - Repository and technical validation
 
-**Status:** In progress
+**Status:** Complete (2026-12-20) - exit gate met with recorded limitations
 **Roadmap gate:** Clean build, reproducible environment, hybrid boundary proven, no
 unresolved critical security design.
 
@@ -209,30 +236,41 @@ unresolved critical security design.
 |---|---|---|---|
 | 0.1 | Initialize repository baseline and inventory supplied source | Done | Commit `9648b2d`; `.gitignore`, `.gitattributes`, `_LEGACY/` and CIE vendored in-tree |
 | 0.2 | Audit CIE source, tests, targets, API surface and doc drift | Done | Commit `6816f46`; `plans/F03_cie_baseline_audit.md`; CIE baseline builds (`net8.0`) and 191 tests pass; drift register D1-D6 |
-| 0.3 | Validate .NET / Windows SDK / WinUI 3 / PowerShell versions and target framework | In progress | ADR-0001 accepts `net10.0` for NOVA-owned projects and keeps CIE on `net8.0`; WinUI 3 compatibility test is still open (Spike B) |
-| 0.4 | Line-by-line legacy audit of `_LEGACY/Bot.bat` and `_LEGACY/Bot2.bat` | Done | `docs/LEGACY_BEHAVIOR_MAP.md`: static audit (scripts not executed); 45 label occurrences / 43 keys in `Bot.bat` and 107 / 103 in `Bot2.bat`; all literal targets, duplicates, side effects, resources, dispositions and required feature tests recorded |
-| 0.5 | Spike A - PowerShell runtime strategy | Not started | Compare in-process SDK/runspaces vs out-of-process worker: startup, warm invocation, memory, cancellation, isolation, packaging, .NET compatibility, module loading. Prove one harmless typed test function and structured output validation. Resolve decisions 2 and 3; record ADR |
-| 0.6 | Spike B - WinUI 3 build workflow | Not started | Minimal WinUI 3 app: restore/build/debug/package from a VS Code-centered workflow; document required Visual Studio/Windows SDK components. Resolves remaining decision 1 and informs decisions 4 and 5 |
-| 0.7 | Spike C - CIE adapter console harness | Not started | Small console harness referencing actual CIE assemblies: two sessions, one known intent, one clarification case, no OS action. Adapter library/tests exist (`4583f03`) but the console harness and its recorded evidence do not |
-| 0.8 | Spike D - Capability boundary proof | Not started | One read-only capability and one mocked write capability; prove plan validation, authorization, confirmation, cancellation and audit event flow before building the full Phase 3/4 systems |
-| 0.9 | Spike E - SQLite persistence prototype | Not started | Migrations, transaction handling, repository tests, backup/restore and schema-version rejection |
-| 0.10 | Solution, dependency boundaries, CI and baseline test report | In progress | `NOVA.sln`, build props, NOVA language architecture tests and 57 tests exist; CI pipeline (build + .NET + Pester + PSScriptAnalyzer) and baseline test report not yet created |
-| 0.11 | Record spike evidence, decisions/ADRs and Phase 0 review | Not started | Each spike records environment, source revision, exact commands, measured results, limitations and recommendation; decisions register updated |
+| 0.3 | Validate .NET / Windows SDK / WinUI 3 / PowerShell versions and target framework | Done | ADR-0001 (`net10.0` NOVA, CIE `net8.0`) and ADR-0003 (WinUI 3 `Microsoft.WindowsAppSDK 2.7.2` on `net10.0-windows10.0.19041.0`; validated Windows x64 build `10.0.26300` only; Windows 10 not promised). Spike B Release build, local launch and MSIX proof; `winapp` CLI unavailable locally |
+| 0.4 | Line-by-line legacy audit of `_LEGACY/Bot.bat` and `_LEGACY/Bot2.bat` | Done | Commit `b434017`; `docs/LEGACY_BEHAVIOR_MAP.md`: static audit (scripts not executed); 45 label occurrences / 43 keys in `Bot.bat` and 107 / 103 in `Bot2.bat`; all literal targets, duplicates, side effects, resources, dispositions and required feature tests recorded |
+| 0.5 | Spike A - PowerShell runtime strategy | Done | ADR-0002; `spikes/NOVA.Spike.PowerShell/` built and passed on target `pwsh 7.6.11`: in-process cold median 27.643 ms / warm 0.432 ms / p95 0.550 ms / WS 95.79 MB; worker cold 1,264.69 ms / warm 1.796 ms / p95 2.591 ms / WS 98.8 MB / private 39.81 MB; typed/structured validation, allow-list, raw command/malformed/hash rejections, error isolation, cancel/timeout 264.80-295.06 ms; worker is production default, target PS 7.6.11; Pester 11/0, PSSA 0 findings |
+| 0.6 | Spike B - WinUI 3 build workflow | Done | ADR-0003; `spikes/NOVA.Spike.WinUI/` Release build 0 warnings/0 errors; local launch wrote `window-loaded` marker and exited 0; `dotnet publish` with `WindowsPackageType=MSIX` + `WindowsAppSDKSelfContained=true` produced unsigned 60,152,432-byte MSIX. Dotnet CLI workflow proven; Visual Studio/Windows SDK components not required by the tested commands; `winapp` CLI unavailable locally |
+| 0.7 | Spike C - CIE adapter console harness | Done | `spikes/NOVA.Spike.CieHarness/` references actual CIE assemblies via `NOVA.Language` on `net10.0`; `spike-c-report.json`: 2 isolated sessions; `open notepad` -> `ReadyForPlanning` declarative proposal; clarification -> `AskForSlot` + in-session follow-up; cross-session follow-up rejected; no new OS processes or execution members. F03 remains In progress |
+| 0.8 | Spike D - Capability boundary proof | Done | `spikes/NOVA.Spike.CapabilityBoundary/` + `tests/NOVA.Spike.CapabilityBoundary.Tests/` 17 passed; read-only + mocked write capabilities; plan validation, deny-by-default authorization, exact-plan-hash single-use confirmation, cancellation, 36 audit events without parameter content; `spike-d-report.json` PASS |
+| 0.9 | Spike E - SQLite persistence prototype | Done | ADR-0004; `spikes/NOVA.Spike.Persistence/` + `tests/NOVA.Spike.Persistence.Tests/` 18 passed; SQLite 3.54.0 schema v2 WAL migrations, rollback/commit, future/negative/corrupt rejection, parameterized repos with escaped wildcards, online backup/restore (13.709 ms / 11.815 ms), 32 concurrent inserts; `spike-e-report.json` PASS |
+| 0.10 | Solution, dependency boundaries, CI and baseline test report | Done | `NOVA.sln` builds Debug/Release; **92 NOVA tests** (57 language, 17 boundary, 18 persistence) and **191 CIE tests** pass; `.github/workflows/ci.yml` + `eng/verify-phase0.ps1` run builds/tests/Spikes/Pester/PSScriptAnalyzer; `eng/check-powershell.ps1` 0 findings on 7 files; Pester 11/0; pack 96/96; `docs/PHASE_0_BASELINE_REPORT.md`. Limitation: hosted CI not run (no remote) |
+| 0.11 | Record spike evidence, decisions/ADRs and Phase 0 review | Done | `docs/adr/ADR-0001`-`ADR-0004`; `docs/DECISION_REGISTER.md` decisions 1-5 resolved, 6-8 open; `docs/PHASE_0_BASELINE_REPORT.md`; `docs/PHASE_0_REVIEW.md` (security, privacy, migration, accessibility, performance, remaining work) |
 
 ### Phase 0 exit gate (all required)
 
 - [x] Repository baseline imported and CIE baseline audited with tests passing (0.1, 0.2)
 - [x] Legacy batch behaviour mapped and dispositioned (0.4)
-- [ ] PowerShell hosting strategy and version/module target selected with measurements (0.5, ADR for decisions 2-3)
-- [ ] WinUI 3 build workflow proven and support matrix documented (0.6, ADR for decision 1)
-- [ ] CIE adapter harness proves known intent + clarification + no OS action (0.7)
-- [ ] Capability boundary proof covers validation, authorization, confirmation, cancellation, audit (0.8)
-- [ ] SQLite migrations/transactions/backup/schema rejection proven (0.9)
-- [ ] CI runs build, .NET tests, Pester and PSScriptAnalyzer; baseline report attached (0.10)
-- [ ] Clean build and reproducible environment recorded for supported Windows matrix
-- [ ] No unresolved critical security design issue
+- [x] PowerShell hosting strategy and version/module target selected with measurements (0.5, ADR-0002)
+- [x] WinUI 3 build workflow proven and support matrix documented (0.6, ADR-0003)
+- [x] CIE adapter harness proves known intent + clarification + no OS action (0.7)
+- [x] Capability boundary proof covers validation, authorization, confirmation, cancellation, audit (0.8)
+- [x] SQLite migrations/transactions/backup/schema rejection proven (0.9)
+- [x] CI workflow runs build, .NET tests, Pester and PSScriptAnalyzer; baseline report attached (0.10) - verified locally through `eng/verify-phase0.ps1`; hosted Actions run not performed (no remote)
+- [x] Clean build and reproducible environment recorded for supported Windows matrix (Windows x64 build `10.0.26300` only; see ADR-0003)
+- [x] No unresolved critical security design issue (see `docs/PHASE_0_REVIEW.md`)
 
-**Gate status:** NOT MET.
+**Gate status:** **MET** (2026-12-20) with limitations carried forward:
+- Hosted GitHub Actions has not run because the repository has no remote; the workflow
+  mirrors the locally passing `eng/verify-phase0.ps1` pipeline.
+- `winapp` CLI could not be installed locally; WinUI proof used the .NET CLI and the
+  optional VS Code launch configuration is unverified.
+- Validated matrix is Windows x64 build `10.0.26300` only; Windows 10, other Windows 11
+  builds, x86/ARM64 and clean-VM install/update/rollback were not tested.
+- Packaged PowerShell worker launch from MSIX, MSIX signing, symbol packaging
+  prerequisite (`mspdbcmf.exe`) and clean-VM lifecycle remain F29 validation.
+- Phase 0 spikes are evidence, not production features: F08 must add production host
+  policy/pool/queue/output validation; F27 must add lifecycle locking, restore conflict
+  preview/consent and encryption-at-rest; F03 remains In progress for its remaining work.
 
 ---
 
@@ -299,6 +337,11 @@ Delivered (`4583f03`):
 - 57 tests covering flows, failure paths, configuration, concurrency, mapper safety and
   architecture boundaries; `InterpretationFlowTests`, `SessionContractTests`,
   `ConfigurationLoadingTests`, `MapperTests`, `ArchitectureTests`.
+- Phase 0 Spike C (`spikes/NOVA.Spike.CieHarness/`, `artifacts/phase0/spike-c-report.json`):
+  2 isolated sessions; `open notepad` produced a declarative `application.launch` proposal;
+  `open an application` produced `NeedsClarification` / `AskForSlot` and follow-up
+  `notepad` resolved in the same session only; cross-session follow-up rejected; no new
+  OS processes and no execution-named member/reference in the language layer.
 
 Remaining:
 - [ ] Expose the language service through the relevant application service / conversation
@@ -413,6 +456,11 @@ Prove: Pester module tests, host protocol tests, injection tests, worker crash, 
 output, concurrency and timeout tests; PSScriptAnalyzer clean.
 Acceptance: only named approved functions run; raw command strings are rejected;
 structured results are validated.
+Phase 0 note: Spike A prototype (`spikes/NOVA.Spike.PowerShell/`) and ADR-0002 are
+complete - out-of-process worker default, PowerShell 7.6.11 target, measured latency/
+memory, allow-list/protocol/hash rejections and cancel/timeout recycle proven; Pester
+11/0 and PSScriptAnalyzer 0 findings. Production host/worker pool/policy/stream capture/
+output validation/module packaging remain to be implemented and F08 stays Not started.
 
 ### F09 - C# Windows integration layer (P0)
 Build: adapter interfaces; app lifecycle, shell integration, system info and notification
@@ -621,6 +669,11 @@ portability and recovery.
 Prove: corrupt archive, incompatible version, partial restore, duplicate IDs and deletion
 tests.
 Acceptance: restore never silently overwrites current user data.
+Phase 0 note: Spike E prototype (`spikes/NOVA.Spike.Persistence/`), 18 tests and
+ADR-0004 persistence baseline are complete (SQLite migrations/WAL/transactions/parameterized
+repos/verified backup and restore/fail-closed schema rejection). Production formats,
+lifecycle locking, restore conflict preview/consent, retention/deletion and
+encryption-at-rest remain F27/F28 deliverables; F27 stays Not started.
 
 ### F29 - Update and packaging (P2)
 Build: evaluate MSIX/runtime requirements (decisions 4-5); signed package pipeline
@@ -838,3 +891,29 @@ slice; keep commits, commands, test counts and limitations exact.
   no code/test changes, existing 57 NOVA / 191 CIE test evidence unchanged; pack
   SHA256SUMS refreshed (91/91 files). Phase 0 gate remains NOT MET; Spikes A-E, WinUI
   matrix, CI/baseline report and Phase 0 review remain.
+- **2026-12-20 - Phase 0 closure slice (current `HEAD`).** Implemented Spikes A-E
+  (`spikes/NOVA.Spike.PowerShell`, `NOVA.Spike.WinUI`, `NOVA.Spike.CieHarness`,
+  `NOVA.Spike.CapabilityBoundary`, `NOVA.Spike.Persistence`), added 17 capability-boundary
+  and 18 persistence tests and 11 Pester module tests, plus `eng/verify-pack.ps1`,
+  `eng/check-powershell.ps1`, `eng/verify-phase0.ps1` and `.github/workflows/ci.yml`.
+  Recorded ADR-0002 (out-of-process worker default, PowerShell 7.6.11 target), ADR-0003
+  (WinUI 3 `Microsoft.WindowsAppSDK 2.7.2` on `net10.0-windows10.0.19041.0`, dotnet CLI
+  workflow, unsigned self-contained MSIX 60,152,432 bytes, validated Windows x64 build
+  `10.0.26300` only, Windows 10 not promised), ADR-0004 (`Microsoft.Data.Sqlite 10.0.16`
+  baseline), `docs/PHASE_0_BASELINE_REPORT.md`, `docs/PHASE_0_REVIEW.md`, updated
+  `docs/DECISION_REGISTER.md` (decisions 1-5 resolved, 6-8 open), F03/F08/F27 plans,
+  architecture/security/test docs, README and pack index/sums (96 files, 0 mismatches).
+  Final local verification: `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` exited 0
+  (`PHASE 0 VERIFICATION PASS`): Debug and Release builds 0 errors/0 NOVA warnings (5
+  pre-existing CIE warnings), NOVA tests **92 passed**, CIE tests **191 passed**
+  (unmodified), Spike A target metrics (in-process cold 27.643 ms / warm 0.432 ms / p95
+  0.550 ms / WS 95.79 MB; worker cold 1,264.69 ms / warm 1.796 ms / p95 2.591 ms / WS
+  98.8 MB / private 39.81 MB; cancel/timeout 264.80-295.06 ms), Spike B Release
+  build/launch exit 0 + MSIX publish, Spike C/D/E harnesses PASS, Spike E backup 13.709 ms
+  / restore 11.815 ms / 32 concurrent inserts, Pester 11/0, PSScriptAnalyzer 0 findings
+  across 7 files. **Phase 0 gate MET with limitations:** hosted GitHub Actions not run
+  (no remote); `winapp` CLI unavailable locally; only Windows x64 build `10.0.26300`
+  validated; packaged PowerShell worker launch/signing/symbol prerequisite/clean-VM
+  install-update-rollback remain F29. No feature marked Done; F03 stays In progress;
+  F08/F27 production work not started. Reports in ignored `artifacts/phase0/`; local log
+  `C:\Temp\opencode\phase0-verify-final.log`.

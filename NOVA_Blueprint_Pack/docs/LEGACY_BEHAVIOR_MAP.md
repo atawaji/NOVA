@@ -492,4 +492,6 @@ local executable artifacts and are treated as untrusted code produced from user 
   generated `.vbs` or URL was run.
 - Remaining Phase 0 work is unchanged: Spikes A-E, WinUI compatibility/Spike B,
   CI/baseline test report (0.10), and Phase 0 review/ADRs (0.11). This audit resolves
-  only milestone 0.4; the Phase 0 gate remains **NOT MET**.
+  only milestone 0.4; at the time of this audit the Phase 0 gate remained **NOT MET**.
+  Phase 0 closure (2026-12-20) has since completed those items; the gate is now **MET**
+  with recorded limitations - see `PROGRESS.md` and `docs/PHASE_0_BASELINE_REPORT.md`.

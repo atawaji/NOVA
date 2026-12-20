@@ -35,3 +35,14 @@ Record correlation ID, capability ID/version, timestamp, actor/session, permissi
 
 ## Recovery
 Cancellation is cooperative where possible. On timeout, stop the worker and mark outcome uncertain if side effects may have occurred. Never blindly retry non-idempotent actions. Offer reconciliation/verification before retry.
+
+## Phase 0 security baseline and review (2026-12-20)
+No unresolved critical security design issue was identified for the Phase 0 baseline. Evidence reviewed in `docs/PHASE_0_REVIEW.md`:
+
+- **NLP/execution separation (Spike C, architecture tests):** language contracts and `NOVA.Language` reference no automation/process assembly and expose no execution-named member; sessions are isolated; the CIE plan is `PlanProposal` marked unverified and never carries authority.
+- **Capability boundary (Spike D, 17 tests):** unknown/disabled/empty/oversized/malformed plans and mismatched capability definitions are rejected; authorization is deny-by-default and rechecked at execution; confirmation is bound to the exact canonical plan hash and principal, single-use and expiring, so changed/replayed/expired/unconfirmed writes never reach the mock store; cancellation before commit leaves the store unchanged; 36 audit events contained no parameter content.
+- **PowerShell boundary (Spike A, 11 Pester tests):** raw command fields, unapproved functions, invalid typed input, malformed JSON, oversized/malformed traffic and module hash mismatch are rejected; no network listener; timeout/cancellation terminates and recycles the worker. The process boundary is not a sandbox; F08 must add constrained environment/path, child-process and network policy, pool/queue limits and host-side output validation.
+- **Persistence (Spike E, 18 tests):** parameterized SQL only, escaped `LIKE` wildcards, transactional migrations, rollback on failure, fail-closed rejection of corrupt files and future/negative schema versions before file modification, verified backup/restore that leaves the destination untouched on corrupt/future backups. F27 must add lifecycle locking, restore conflict preview and explicit consent, and an encryption-at-rest plan (not provided by the spike).
+- **Packaging/supply chain:** NuGet versions centrally pinned; CIE unmodified; pack SHA-256 verified; MSIX produced unsigned. F29 must add signing, symbol packaging prerequisites, clean-VM install/update recovery and packaged worker runtime validation.
+
+Remaining controls are feature delivery requirements tracked in F08/F27/F29/F26/F07, not unresolved Phase 0 design blockers. No production user data, secrets or telemetry are processed by the Phase 0 spikes; follow-up privacy/retention rules are required when production logging and storage exist.

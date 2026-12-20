@@ -19,3 +19,10 @@ Provide export, backup, restore and deletion controls. Explain that clearing a c
 
 ## Schema evolution
 Use migration IDs, backups before destructive migrations, transaction-safe upgrades and downgrade/recovery documentation. Keep configuration files schema-versioned and reject unsupported future versions rather than silently corrupting them.
+
+## Phase 0 persistence baseline (2026-12-20)
+`docs/adr/ADR-0004-sqlite-persistence-baseline.md` records the Spike E baseline: `Microsoft.Data.Sqlite 10.0.16` (SQLite 3.54.0) with pooling off, WAL journal mode, 5 s busy timeout, foreign keys on, synchronous NORMAL, contiguous transactional `PRAGMA user_version` migrations, parameterized repositories with `%`/`_`/`\` LIKE escaping, and verified online backup/restore into temporary files with fail-closed rejection of future schemas and corrupt databases.
+
+Evidence: `spikes/NOVA.Spike.Persistence/` harness passed (schema v2, rollback/commit, future/negative/corrupt rejection, literal SQL-injection text, wildcard escaping, backup/restore and 4 x 8 concurrent inserts; single-run timings backup 13.709 ms, restore 11.815 ms) and `tests/NOVA.Spike.Persistence.Tests/` ran 18 passed / 0 failed. These are spike libraries, not production repositories.
+
+Production ownership remains with F27/F28/F26: database lifecycle locking, restore conflict preview and explicit user consent, final versioned export/import formats and integrity manifests, retention/deletion rules, and encryption-at-rest with vetted key management. Spike E does not provide encryption at rest.

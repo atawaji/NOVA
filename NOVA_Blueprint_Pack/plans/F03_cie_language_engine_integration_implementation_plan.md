@@ -43,3 +43,11 @@ Verification (from NOVA root, 2026-12-20):
 Acceptance status: NOVA receives structured interpretations for the six outcomes, and source/architecture tests show the language layer has no execution path. Gate **not yet marked complete** because: no UI/CLI exposure exists yet; no live disambiguation utterance has been found in the demo domain (only mapper-level coverage); timeout, telemetry and recovery hardening are not implemented.
 
 Remaining for F03 completion: presentation/CLI exposure; a deterministic ambiguity case (or configured intents) exercised end-to-end; timeout/telemetry/privacy review; final exit evidence.
+
+### Phase 0 Spike C evidence (2026-12-20)
+
+- `spikes/NOVA.Spike.CieHarness/` is a small console harness that references actual CIE `net8.0` assemblies through the `NOVA.Language` adapter on `net10.0`. The final harness report `artifacts/phase0/spike-c-report.json` recorded two isolated sessions with distinct session IDs.
+- Known intent `open notepad` produced `ReadyForPlanning` (intent `application.open`, move `Execute`, declarative proposal for capability `application.launch`, `planIsDeclarativeOnly = true`).
+- Clarification `open an application` produced `NeedsClarification` / `AskForSlot` with prompt `Which application should I open?` and slot `application`; follow-up `notepad` resolved to `ReadyForPlanning` in that session only. A cross-session follow-up was rejected.
+- No OS action: no new processes appeared during the harness run; `NOVA.Contracts`/`NOVA.Language` reference no process/automation assembly, and reflection checks found no execution-named member on the language contract types.
+- This is Phase 0 evidence only. F03 remains **In progress**; the remaining items above are unchanged.

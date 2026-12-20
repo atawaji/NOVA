@@ -24,3 +24,10 @@ Do not fork or rewrite the NLP engine as the first step. Do not add Windows API 
 
 ## Acceptance
 A NOVA integration test sends text through CIE, obtains a typed interpretation, handles clarification/disambiguation, produces a declarative plan, and proves no OS action occurs until the NOVA authorization/execution pipeline is explicitly invoked.
+
+## Phase 0 audit and integration evidence (2026-12-20)
+- Baseline audit `plans/F03_cie_baseline_audit.md` documented the compiled API, session isolation, JSON configuration loading, learning states, pattern/entity handling, doc-drift register D1-D6 and the original 14 test projects / 191 passing tests on `net8.0`.
+- ADR-0001 sets NOVA-owned projects to `net10.0`/C#14 while CIE remains unmodified on `net8.0`; CIE pointers/global.json were not changed, and the CIE suite still passes 191/191.
+- `src/NOVA.Contracts/Language/` holds the language contracts (`ILanguageService`, `ILanguageSession`, `InterpretationEnvelope`, configuration types) with no reference to CIE; `src/NOVA.Language/` holds `CieLanguageService` and `InterpretationMapper` (`tests/NOVA.Language.Tests/` 57 passed / 0 failed).
+- Phase 0 Spike C (`spikes/NOVA.Spike.CieHarness/`) referenced the actual CIE assemblies through the NOVA adapter on `net10.0` and reported: 2 isolated sessions with distinct IDs; `open notepad` -> `ReadyForPlanning` with intent `application.open`, capability `application.launch` and `planIsDeclarativeOnly = true`; `open an application` -> `NeedsClarification` / `AskForSlot` with slot `application` and prompt `Which application should I open?`; follow-up `notepad` resolved in that session only; cross-session follow-up rejected; no new OS process spawned and no execution-named member or process/automation reference found in the language layer.
+- F03 remains **In progress**: UI/CLI exposure, a deterministic live disambiguation case, timeout/telemetry/privacy hardening and final exit evidence are still required (see `plans/F03_cie_language_engine_integration_implementation_plan.md`).

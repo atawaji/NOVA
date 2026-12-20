@@ -1,10 +1,13 @@
 # Pack Index
 
-Total documentation/plan files: 91
+Total documentation/plan files: 96
 
 - `README.md`
 - `agent/AI_BUILD_RULES.md`
 - `docs/adr/ADR-0001-nova-target-framework.md`
+- `docs/adr/ADR-0002-powershell-host-runtime.md`
+- `docs/adr/ADR-0003-winui-packaging-windows-matrix.md`
+- `docs/adr/ADR-0004-sqlite-persistence-baseline.md`
 - `docs/CAPABILITY_CONTRACT.md`
 - `docs/CIE_INTEGRATION.md`
 - `docs/COMPONENT_BOUNDARIES.md`
@@ -16,6 +19,8 @@ Total documentation/plan files: 91
 - `docs/HYBRID_ARCHITECTURE.md`
 - `docs/LEGACY_BEHAVIOR_MAP.md`
 - `docs/OBSERVABILITY_AND_DIAGNOSTICS.md`
+- `docs/PHASE_0_BASELINE_REPORT.md`
+- `docs/PHASE_0_REVIEW.md`
 - `docs/PLUGIN_SYSTEM.md`
 - `docs/POWERShell_ENGINEERING_STANDARD.md`
 - `docs/POWERShell_HOST_PROTOCOL.md`
