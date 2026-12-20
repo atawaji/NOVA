@@ -8,12 +8,14 @@ the NOVA PowerShell host once that component exists.
 ## Status
 
 Planning baseline plus the first F03 slice (language contracts and the CIE adapter).
-There is no desktop app or executable yet.
+There is no desktop app or executable yet. Live phase milestones, feature status and
+debugging gates are tracked in [`PROGRESS.md`](PROGRESS.md).
 
 ## Repository layout
 
 | Path | Purpose |
 |---|---|
+| `PROGRESS.md` | Living build tracker: phase milestones, feature status, gates, debugging milestones and evidence log. |
 | `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans). Start at its `README.md`. |
 | `CIE/` | Vendored Custom Intent Engine — deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
 | `src/NOVA.Contracts/` | Shared contracts; `Language/` holds `ILanguageService`, `InterpretationEnvelope` and friends. References no engine assembly. |
@@ -38,7 +40,8 @@ dotnet test  CIE/CIE.sln         # CIE suite (net8.0), 191 tests; CIE's global.j
 
 ## Rules of the road
 
-- Read `NOVA_Blueprint_Pack/agent/AI_BUILD_RULES.md` before changing code.
+- Read `PROGRESS.md` before every slice and update it before finishing; read
+  `NOVA_Blueprint_Pack/agent/AI_BUILD_RULES.md` before changing code.
 - Natural-language input is untrusted data. An interpretation or `PlanProposal` never
   authorises an action; only NOVA's capability registry and authorization pipeline can.
 - Do not modify the CIE drop unless a change is separately justified; NOVA adapts to it.

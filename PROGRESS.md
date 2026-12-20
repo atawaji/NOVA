@@ -1,0 +1,821 @@
+# NOVA Build Progress, Milestones & Expectations
+
+This file is the **single source of truth for implementation progress**. Read it before
+every slice and update it before finishing every slice. It tracks the build from
+repository baseline to the **Program Completion Declaration**, then the separate
+**Debugging Phase** milestones that end at release-candidate sign-off.
+
+Authority order when documents disagree:
+1. `NOVA_Blueprint_Pack/` (product, architecture, security, specs, plans)
+2. This tracker (status, order of work, evidence)
+3. `README.md` (orientation)
+
+Source blueprint references:
+- `NOVA_Blueprint_Pack/plans/MASTER_IMPLEMENTATION_ROADMAP.md` (phases 0-9 and gates)
+- `NOVA_Blueprint_Pack/docs/FEATURE_CATALOG.md` (F01-F30)
+- `NOVA_Blueprint_Pack/docs/features/` (feature specifications)
+- `NOVA_Blueprint_Pack/plans/` (feature implementation plans and spike definitions)
+- `NOVA_Blueprint_Pack/plans/DEFINITION_OF_DONE.md`
+- `NOVA_Blueprint_Pack/agent/AI_BUILD_RULES.md`
+- `NOVA_Blueprint_Pack/docs/DECISION_REGISTER.md` and `docs/adr/`
+
+## How this tracker is used
+
+**Before any slice**
+1. Read this file, `AI_BUILD_RULES.md`, `README.md`, and the relevant feature spec, plan,
+   and open decisions.
+2. Choose the next unchecked milestone in the earliest incomplete phase (or an explicitly
+   allowed dependency slice), and restate its acceptance criteria in the task notes.
+3. If work must move out of roadmap order, record why in an ADR or evidence-log note.
+
+**Before finishing any slice**
+1. Run the required builds and tests and capture exact commands and outcomes.
+2. Tick only milestones that have real evidence; partial work stays `In progress`.
+3. Update the snapshot, feature table, affected phase checklists, and evidence log.
+4. Update the relevant feature plan/spec/status, decision register/ADR, README, and, if a
+   pack file changed, `PACK_INDEX.md` and `SHA256SUMS.txt` in the same commit.
+
+**Status vocabulary**
+- `Not started` - no implementation evidence yet.
+- `In progress` - some deliverables exist; acceptance gate not met.
+- `Done` - acceptance criteria and Definition of Done are met with evidence.
+- `Blocked` - cannot progress; record the blocker and the decision/evidence needed.
+
+**Non-negotiables (apply to every phase and debug milestone)**
+- C#/.NET is the control plane; PowerShell is a first-class automation plane reached
+  only through the approved NOVA host protocol. Never concatenate user text into a
+  PowerShell command; never execute a command produced directly by NLP.
+- CIE returns declarative interpretations/plans only and never receives OS execution
+  authority. Keep CIE unmodified unless a separately approved ADR justifies a change.
+- Every capability declares typed schema, permissions, risk, timeout, cancellation,
+  audit fields, verification strategy, and version.
+- No feature is Done because it compiles. Acceptance criteria, normal/failure/permission
+  tests, privacy-safe logs, docs, recovery behaviour, and evidence must all exist.
+- No raw natural-language-to-shell execution, hidden persistence, credential collection,
+  silent durable memory, or undisclosed network dependency.
+
+---
+
+## Current snapshot
+
+- **As of:** 2026-12-20
+- **Last commit:** `4583f03` - F03 contracts + CIE adapter slice (plus this tracker in the
+  next commit)
+- **Overall build status:** Build phases in progress; no phase gate has been signed off
+  yet; no runnable NOVA desktop app or executable exists.
+- **Phase 0:** In progress (baseline import, CIE audit, partial target-framework decision).
+- **Phases 1-9:** Phase 2 has one early adapter slice (F03); all other feature work is
+  not started.
+- **Program Completion Declaration:** Not started.
+- **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
+
+**Verified baseline (2026-12-20, Windows `win-x64` OS 10.0.26300, SDKs 8.0.424 and
+10.0.405):**
+
+| Check | Result |
+|---|---|
+| `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; CIE pre-existing warnings only in full builds |
+| `dotnet build NOVA.sln -c Release` | 0 errors; 5 pre-existing CIE warnings |
+| `dotnet test NOVA.sln -c Release` | 57 passed, 0 failed (`net10.0`) |
+| `dotnet test CIE/CIE.sln` | 14 projects, 191 passed, 0 failed (`net8.0`), unchanged |
+| `NOVA_Blueprint_Pack/SHA256SUMS.txt` | 91 files, 0 mismatches |
+
+**Completed slices / commits**
+- `9648b2d` - baseline import: blueprint pack, vendored CIE, legacy scripts, git setup.
+- `6816f46` - CIE baseline audit + pack index/sums refresh.
+- `4583f03` - NOVA solution scaffold, `NOVA.Contracts.Language`, `NOVA.Language` CIE
+  adapter, 57 tests, ADR-0001 (partial decision 1), docs/status updates.
+
+**Open decisions (from `docs/DECISION_REGISTER.md`)**
+1. WinUI 3 / Windows App SDK support matrix - .NET target settled (`net10.0` for
+   NOVA-owned projects, CIE stays `net8.0`); WinUI compatibility open (Phase 0 Spike B).
+2. PowerShell in-process SDK/runspaces vs out-of-process worker (Spike A).
+3. PowerShell version and module compatibility target (Spike A).
+4. MSIX packaging of the chosen PowerShell runtime (Spike A/B and F29).
+5. Minimum Windows 10 edition/build, if retained (Spike B and F29).
+6. Plugin isolation boundary and trust model (F23, Phase 9).
+7. Voice provider and offline speech quality (F20, Phase 8).
+8. Whether CLI ships in the consumer build or stays a developer tool (F22, Phase 7).
+
+**Known early-order note:** the F03 adapter slice was built during Phase 0 discovery
+before Phase 0 and Phase 1 gates passed. It is bounded to contracts, mapper, adapter and
+tests; it does not pass the Phase 2 gate and F03 remains In progress. No gate is
+retroactively considered passed.
+
+---
+
+## Phase overview
+
+| Phase | Name | Features | Status | Gate summary |
+|---|---|---|---|---|
+| 0 | Repository and technical validation | spikes A-E, legacy audit, CI | **In progress** | Clean reproducible build, hybrid boundary proven, no unresolved critical security design |
+| 1 | Application foundation | F01, F26, F28 | Not started | Desktop shell starts, routes work, logs privacy-safe, settings migrate safely |
+| 2 | Language and conversation | F02, F03, F04, F17 | **In progress** (F03 slice only) | Deterministic interpretation and isolated sessions; no execution path from NLP alone |
+| 3 | Capability and security core | F05, F06, F07 | Not started | End-to-end proof of deny-by-default and exact-plan confirmation |
+| 4 | Hybrid execution and Windows foundation | F08, F09 | Not started | Approved PowerShell function runs; arbitrary command input rejected; crash/timeout tests pass |
+| 5 | First useful capabilities | F10, F11, F12, F13, F14 | Not started | User-visible value with permission and audit controls |
+| 6 | Personalization and UX depth | F15, F16, F24, F25, F30 | Not started | User can inspect/edit/clear stored data and operate all core flows accessibly |
+| 7 | Automation | F18, F19, F21, F22 | Not started | Workflow permissions rechecked each run; schedules visible and cancellable |
+| 8 | Voice and portability | F20, F27, F29 | Not started | Consent/privacy validated; install/update/recovery tested in clean VM |
+| 9 | Extensions | F23 | Not started | Threat model and isolation assessment approved before third-party code enabled |
+| - | **Program Completion Declaration** | all F01-F30 | Not started | Program declared complete and ready for debugging |
+| D0-D9 | **Debugging Phase** | release candidate | Not started | Defects resolved, regression suite green, release candidate signed off |
+
+Dependencies may shift only with an approved ADR; never silently skip a gate.
+
+---
+
+## Feature tracker
+
+Every feature starts `Not started` unless listed below. Status changes require evidence.
+Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
+
+| ID | Feature | Priority | Phase | Status | Current evidence / notes |
+|---|---|---|---|---:|---|
+| F01 | Desktop shell and navigation | P0 | 1 | Not started | No WinUI project yet (depends on Spike B) |
+| F02 | Assistant conversation | P0 | 2 | Not started | No UI or conversation service yet |
+| F03 | CIE language engine integration | P0 | 2 | **In progress** | Contracts + adapter + mapper + 57 tests (`4583f03`). Remaining: presentation/CLI exposure, live end-to-end disambiguation case, timeout/telemetry/recovery/privacy hardening, final exit evidence |
+| F04 | Dialogue, clarification and context | P0 | 2 | Not started | - |
+| F05 | Capability registry | P0 | 3 | Not started | - |
+| F06 | Planning and execution pipeline | P0 | 3 | Not started | - |
+| F07 | Authorization and confirmations | P0 | 3 | Not started | - |
+| F08 | PowerShell automation host | P0 | 4 | Not started | - |
+| F09 | C# Windows integration layer | P0 | 4 | Not started | - |
+| F10 | Application launcher and catalog | P1 | 5 | Not started | - |
+| F11 | Filesystem intelligence | P1 | 5 | Not started | - |
+| F12 | System monitoring dashboard | P1 | 5 | Not started | - |
+| F13 | Process management | P1 | 5 | Not started | - |
+| F14 | Mathematics and calculator | P1 | 5 | Not started | - |
+| F15 | User profile and preferences | P1 | 6 | Not started | - |
+| F16 | Conversation and persistent memory | P1 | 6 | Not started | - |
+| F17 | Vocabulary, synonyms and learning | P1 | 2 | Not started | - |
+| F18 | Workflow automation | P2 | 7 | Not started | - |
+| F19 | Scheduler and triggers | P2 | 7 | Not started | - |
+| F20 | Voice input and speech output | P2 | 8 | Not started | - |
+| F21 | Notifications and reminders | P2 | 7 | Not started | - |
+| F22 | Console and CLI | P2 | 7 | Not started | - |
+| F23 | Plugin and extension system | P3 | 9 | Not started | - |
+| F24 | Personality and presentation | P2 | 6 | Not started | - |
+| F25 | Theme, accessibility and layout | P1 | 6 | Not started | - |
+| F26 | Activity, diagnostics and audit | P0 | 1 | Not started | - |
+| F27 | Import, export, backup and restore | P2 | 8 | Not started | - |
+| F28 | Settings and configuration | P0 | 1 | Not started | - |
+| F29 | Update and packaging | P2 | 8 | Not started | - |
+| F30 | Help, onboarding and capability discovery | P1 | 6 | Not started | - |
+
+**Feature total:** 30 - Done 0, In progress 1 (F03), Not started 29.
+
+---
+
+## Cross-cutting expectations for every phase / feature
+
+Every slice must satisfy these before its phase gate or feature can be marked Done:
+- [ ] Feature spec and plan read; scope and acceptance criteria stated in task notes.
+- [ ] Contracts defined before adapters; request/result DTOs, errors, versioning,
+      capability metadata, permissions, risk, timeout and cancellation documented.
+- [ ] Component boundaries respected; architecture tests updated when a boundary is added.
+- [ ] Unit, contract, integration, failure, permission/security, and accessibility-impact
+      tests appropriate to the feature added and passing.
+- [ ] PowerShell modules (when present) pass Pester and PSScriptAnalyzer and follow the
+      approved host protocol; no embedded large scripts in C# strings.
+- [ ] C# builds with nullable enabled, no new unexplained warnings, XML docs on public
+      interfaces.
+- [ ] Logs/telemetry correlated, useful, retention-bounded, privacy-safe (no secrets or
+      excessive user content).
+- [ ] Cancellation, timeout, recovery/rollback and data-migration behaviour documented and
+      tested.
+- [ ] User help, architecture references, feature spec/plan status and ADRs updated.
+- [ ] Security/threat review, accessibility impact, migration review and performance
+      measurement recorded for the phase.
+- [ ] Exact commands, outputs, environment, limitations and remaining work reported.
+
+---
+
+## Phase 0 - Repository and technical validation
+
+**Status:** In progress
+**Roadmap gate:** Clean build, reproducible environment, hybrid boundary proven, no
+unresolved critical security design.
+
+### Milestones
+
+| ID | Milestone | Status | Evidence / notes |
+|---|---|---|---|
+| 0.1 | Initialize repository baseline and inventory supplied source | Done | Commit `9648b2d`; `.gitignore`, `.gitattributes`, `_LEGACY/` and CIE vendored in-tree |
+| 0.2 | Audit CIE source, tests, targets, API surface and doc drift | Done | Commit `6816f46`; `plans/F03_cie_baseline_audit.md`; CIE baseline builds (`net8.0`) and 191 tests pass; drift register D1-D6 |
+| 0.3 | Validate .NET / Windows SDK / WinUI 3 / PowerShell versions and target framework | In progress | ADR-0001 accepts `net10.0` for NOVA-owned projects and keeps CIE on `net8.0`; WinUI 3 compatibility test is still open (Spike B) |
+| 0.4 | Line-by-line legacy audit of `_LEGACY/Bot.bat` and `_LEGACY/Bot2.bat` | Not started | Deliver `docs/LEGACY_BEHAVIOR_MAP.md` disposition: migrate / replace / retire / unsafe. Scripts are unaudited |
+| 0.5 | Spike A - PowerShell runtime strategy | Not started | Compare in-process SDK/runspaces vs out-of-process worker: startup, warm invocation, memory, cancellation, isolation, packaging, .NET compatibility, module loading. Prove one harmless typed test function and structured output validation. Resolve decisions 2 and 3; record ADR |
+| 0.6 | Spike B - WinUI 3 build workflow | Not started | Minimal WinUI 3 app: restore/build/debug/package from a VS Code-centered workflow; document required Visual Studio/Windows SDK components. Resolves remaining decision 1 and informs decisions 4 and 5 |
+| 0.7 | Spike C - CIE adapter console harness | Not started | Small console harness referencing actual CIE assemblies: two sessions, one known intent, one clarification case, no OS action. Adapter library/tests exist (`4583f03`) but the console harness and its recorded evidence do not |
+| 0.8 | Spike D - Capability boundary proof | Not started | One read-only capability and one mocked write capability; prove plan validation, authorization, confirmation, cancellation and audit event flow before building the full Phase 3/4 systems |
+| 0.9 | Spike E - SQLite persistence prototype | Not started | Migrations, transaction handling, repository tests, backup/restore and schema-version rejection |
+| 0.10 | Solution, dependency boundaries, CI and baseline test report | In progress | `NOVA.sln`, build props, NOVA language architecture tests and 57 tests exist; CI pipeline (build + .NET + Pester + PSScriptAnalyzer) and baseline test report not yet created |
+| 0.11 | Record spike evidence, decisions/ADRs and Phase 0 review | Not started | Each spike records environment, source revision, exact commands, measured results, limitations and recommendation; decisions register updated |
+
+### Phase 0 exit gate (all required)
+
+- [x] Repository baseline imported and CIE baseline audited with tests passing (0.1, 0.2)
+- [ ] Legacy batch behaviour mapped and dispositioned (0.4)
+- [ ] PowerShell hosting strategy and version/module target selected with measurements (0.5, ADR for decisions 2-3)
+- [ ] WinUI 3 build workflow proven and support matrix documented (0.6, ADR for decision 1)
+- [ ] CIE adapter harness proves known intent + clarification + no OS action (0.7)
+- [ ] Capability boundary proof covers validation, authorization, confirmation, cancellation, audit (0.8)
+- [ ] SQLite migrations/transactions/backup/schema rejection proven (0.9)
+- [ ] CI runs build, .NET tests, Pester and PSScriptAnalyzer; baseline report attached (0.10)
+- [ ] Clean build and reproducible environment recorded for supported Windows matrix
+- [ ] No unresolved critical security design issue
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 1 - Application foundation (F01, F26, F28)
+
+**Status:** Not started
+**Roadmap gate:** Desktop shell starts, routes work, logs are privacy-safe, settings
+migrate safely.
+
+### F01 - Desktop shell and navigation (P0)
+Build: WinUI 3 desktop control center and app lifecycle; main window; navigation
+service; route registry; view-model base; responsive sidebar; empty-state pages; health/
+status indicators wired after services exist. Routes: Dashboard, Assistant, Console,
+Automation, System, Files, Applications, Capabilities, Plugins, Activity, Settings, Help.
+Prove: navigation tests, launch/close tests, keyboard traversal, resize/layout checks,
+reduced-motion and screen-reader checks; no view directly invokes OS or PowerShell
+operations.
+Acceptance: app starts reliably; every route opens; no view bypasses application services.
+
+### F26 - Activity, diagnostics and audit (P0)
+Build: event schema with correlation IDs; log sinks; redaction; retention; activity UI;
+diagnostic export preview; corrupt-log recovery.
+Prove: secret redaction, retention, concurrent writes, corrupt-log recovery and export
+tests; logs are useful and privacy-safe.
+Acceptance: every action has an auditable status without logging secrets or excessive
+content.
+
+### F28 - Settings and configuration (P0)
+Build: typed options; layered configuration; migrations; validation feedback; settings UI;
+last-known-good recovery; mandatory security controls cannot be disabled by settings.
+Prove: invalid config, future schema, concurrent update, permission settings and rollback
+tests.
+Acceptance: invalid configuration fails safely and never disables mandatory security
+controls.
+
+### Phase 1 exit gate
+- [ ] F01, F26, F28 complete by Definition of Done with acceptance evidence
+- [ ] Shell starts and every route opens; no view touches OS/PowerShell directly
+- [ ] Activity/audit records cover actions and redact secrets
+- [ ] Settings validate, migrate, recover last-known-good and preserve security controls
+- [ ] UI accessibility, keyboard, screen-reader and reduced-motion checks pass
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 2 - Language and conversation (F02, F03, F04, F17)
+
+**Status:** In progress (F03 adapter slice only)
+**Roadmap gate:** Deterministic interpretation and isolated sessions; no execution path
+from NLP alone.
+
+### F03 - CIE language engine integration (P0) - In progress
+Delivered (`4583f03`):
+- `NOVA.Contracts.Language`: `ILanguageService`, `ILanguageSession`,
+  `InterpretationEnvelope` schema v1, typed outcomes/confidence/moves/slots/candidates,
+  `PlanProposal` explicitly unverified, configuration result types,
+  `ForeignLanguageSessionException`; contracts reference no engine assembly.
+- `NOVA.Language`: `CieLanguageService` (owned session registry, foreign/closed session
+  rejection, cancellation pass-through, all-or-nothing intent configuration loading) and
+  `InterpretationMapper` (explicit enum mapping, plan only for `ReadyForPlanning`, slot
+  type enriched from resolved intent definition).
+- 57 tests covering flows, failure paths, configuration, concurrency, mapper safety and
+  architecture boundaries; `InterpretationFlowTests`, `SessionContractTests`,
+  `ConfigurationLoadingTests`, `MapperTests`, `ArchitectureTests`.
+
+Remaining:
+- [ ] Expose the language service through the relevant application service / conversation
+      surface (and CLI where applicable) without granting execution authority.
+- [ ] Exercise a deterministic disambiguation utterance end-to-end (configured intents if
+      the demo domain has no live ambiguity); mapper-level coverage alone is insufficient.
+- [ ] Timeout, cancellation, telemetry, recovery and privacy hardening review; decision
+      on whether any engine call needs a timeout wrapper beyond the cancellation token.
+- [ ] Re-run regression corpus, multi-session concurrency, malformed config and
+      no-side-effect tests after integration; keep CIE unmodified.
+- [ ] Final F03 exit evidence and feature plan status update.
+Acceptance: NOVA receives structured interpretations for all six outcomes while CIE
+remains unable to execute OS actions.
+
+### F04 - Dialogue, clarification and context (P0)
+Build: map CIE dialogue outcomes to UI prompts; keep session state isolated; validate
+slot responses; add timeout/abandon behaviour and context expiry; explicit user
+corrections.
+Prove: missing slot, invalid slot, ambiguous candidate, negation, question-vs-command and
+parallel-session tests.
+Acceptance: ambiguous or incomplete requests never execute; clarification resumes the
+correct session.
+
+### F02 - Assistant conversation (P0)
+Build: text-first conversation surface with session history, message composer,
+interpretation status panel, response renderer, structured action cards, cancellation and
+progress status; connect to CIE only through F03/F04.
+Prove: message persistence, long-input, cancellation, empty input, multiline and UI
+accessibility tests; works offline.
+Acceptance: conversation works offline and clearly distinguishes text replies from
+proposed operations.
+
+### F17 - Vocabulary, synonyms and learning (P1)
+Build: use CIE learning states; capture unknown-phrase suggestions; safe normalization;
+review queue; versioned JSON/DB persistence for approved vocabulary/aliases.
+Prove: Suggested/Observed/Approved/Rejected transitions, poisoning attempts, duplicate
+synonyms and regression-corpus tests.
+Acceptance: unapproved phrases cannot affect recognition; learning never writes executable
+code.
+
+### Phase 2 exit gate
+- [ ] F02, F03, F04, F17 complete by Definition of Done with acceptance evidence
+- [ ] All six interpretation outcomes handled deterministically; isolated sessions proven
+- [ ] Ambiguous/incomplete requests never execute; clarification resumes correct session
+- [ ] Conversation surface distinguishes replies from proposed operations
+- [ ] Unapproved vocabulary cannot affect recognition; learning writes no code
+- [ ] Architecture tests prove no execution path from NLP/language layer
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 3 - Capability and security core (F05, F06, F07)
+
+**Status:** Not started
+**Roadmap gate:** End-to-end test proves deny-by-default and exact-plan confirmation.
+
+### F05 - Capability registry (P0)
+Build: typed capability contracts and metadata (stable ID, version, display name,
+description, category, input/output schema, permissions, risk tier, enabled state,
+implementation kind, timeout, cancellation, idempotency, OS requirements, verification
+strategy); built-in registry; declarative manifest loading; duplicate/dependency
+validation; capability browser and diagnostics.
+Prove: schema validation, duplicate IDs, unknown version, disabled capability and
+malicious manifest tests.
+Acceptance: only registered, enabled, compatible capabilities can be resolved.
+
+### F06 - Planning and execution pipeline (P0)
+Build: plan DTOs; dependency resolver; preflight validator against the registry;
+executor; progress events; cancellation and typed outcomes (Success, Partial, Failed,
+Cancelled, TimedOut, OutcomeUnknown); verification and reporting; keep planning separate
+from NLP and adapters.
+Prove: plan ordering, invalid parameters, timeout, cancellation, partial failure, unknown
+outcome and idempotency tests.
+Acceptance: no plan executes until preflight and authorization complete; results are
+verified and reported.
+
+### F07 - Authorization and confirmations (P0)
+Build: policy engine denying by default; permission store; confirmation UI; plan-bound
+single-use approval tokens; audit decision records; least privilege and no elevation
+smuggling.
+Prove: allow/deny matrix, expired confirmation, changed plan hash, revoked permission,
+bulk-scope and privilege tests.
+Acceptance: a confirmation applies only to the exact reviewed operation and cannot be
+replayed for changed parameters.
+
+### Phase 3 exit gate
+- [ ] F05, F06, F07 complete by Definition of Done with acceptance evidence
+- [ ] Only registered, enabled, compatible capabilities resolve
+- [ ] No plan executes before preflight and authorization complete; verified results reported
+- [ ] Confirmation is exact-plan, single-use, non-replayable and expires/revokes safely
+- [ ] End-to-end test proves deny-by-default and exact-plan confirmation
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 4 - Hybrid execution and Windows foundation (F08, F09)
+
+**Status:** Not started
+**Roadmap gate:** Approved PowerShell function runs; arbitrary command input is rejected;
+crash/timeout tests pass.
+
+### F08 - PowerShell automation host (P0)
+Build: implement the runtime chosen in Spike A; protocol from
+`docs/POWERShell_HOST_PROTOCOL.md`; module resolver; named approved function allow-list;
+typed parameter binding; stream capture; structured output validation; cancellation,
+timeout, worker recycle, concurrency and recovery; reviewed modules packaged as assets.
+Prove: Pester module tests, host protocol tests, injection tests, worker crash, malformed
+output, concurrency and timeout tests; PSScriptAnalyzer clean.
+Acceptance: only named approved functions run; raw command strings are rejected;
+structured results are validated.
+
+### F09 - C# Windows integration layer (P0)
+Build: adapter interfaces; app lifecycle, shell integration, system info and notification
+adapters; OS capability detection; consistent typed result contracts routed through the
+registry/executor.
+Prove: Windows integration tests in a disposable VM, unsupported API, permission denied
+and cancellation tests.
+Acceptance: native operations route through registry/executor and expose consistent
+result contracts.
+
+### Phase 4 exit gate
+- [ ] F08, F09 complete by Definition of Done with acceptance evidence
+- [ ] Approved named PowerShell function runs end-to-end through registry/executor
+- [ ] Arbitrary/raw command input and injection attempts are rejected
+- [ ] Worker crash, hang/timeout, malformed output and concurrency tests pass
+- [ ] Windows adapters route through registry/executor with consistent result contracts
+- [ ] ADRs record PowerShell host strategy and version/module target
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 5 - First useful capabilities (F10, F11, F12, F13, F14)
+
+**Status:** Not started
+**Roadmap gate:** User-visible value with permission and audit controls.
+
+### F10 - Application launcher and catalog (P1)
+Build: safe Start Menu/app-registration indexing; alias resolution; candidate display;
+allow-listed launch capability with confirmation rules; verify exact application selected.
+Prove: resolution ambiguity, missing app, URI handling, path quoting, disabled target and
+launch verification tests.
+Acceptance: NOVA launches only resolved approved targets and reports the exact
+application selected.
+
+### F11 - Filesystem intelligence (P1)
+Build: opt-in indexed metadata search; path canonicalization; scope grants; preview;
+recycle-bin strategy; undo metadata; scoped create/copy/move/rename/delete; approved
+PowerShell tasks only through the host.
+Prove: traversal, symlink/reparse-point, long path, locked file, permission denial, bulk
+preview and rollback tests.
+Acceptance: file operations stay within approved roots and destructive actions require
+explicit scope confirmation.
+
+### F12 - System monitoring dashboard (P1)
+Build: read-only CPU, memory, storage, battery and OS-health sampling adapters; refresh
+scheduler; status cards; retention limits; timestamped readings.
+Prove: sampling accuracy, unavailable counters, resource usage, stale data and permission
+tests.
+Acceptance: dashboard shows timestamped readings and never modifies system configuration.
+
+### F13 - Process management (P1)
+Build: read-only process query adapter; owner, executable and resource metadata display;
+termination only with target identity validation and confirmation; protected-process
+rules.
+Prove: PID reuse, protected process, access denied, stale selection and process-exit race
+tests.
+Acceptance: read-only inspection is default; process termination cannot target ambiguous
+or protected processes.
+
+### F14 - Mathematics and calculator (P1)
+Build: safe expression parser/AST with numeric types, precedence and parentheses; bounds
+on input length and computation cost; no shell or evaluator escape.
+Prove: precedence, division by zero, overflow, malformed expression, locale decimal and
+fuzz tests.
+Acceptance: expressions are parsed as math, never executed as code or passed to
+PowerShell.
+
+### Phase 5 exit gate
+- [ ] F10-F14 complete by Definition of Done with acceptance evidence
+- [ ] Application launch resolves and reports exact approved target only
+- [ ] File operations remain in approved roots; destructive scope confirmation proven
+- [ ] Monitoring dashboard is read-only and timestamped
+- [ ] Process inspection is read-only by default; termination cannot hit ambiguous/protected processes
+- [ ] Calculator never evaluates code or invokes PowerShell
+- [ ] Capabilities are exposed in UI/CLI with permission and audit controls
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 6 - Personalization and UX depth (F15, F16, F24, F25, F30)
+
+**Status:** Not started
+**Roadmap gate:** User can inspect/edit/clear stored data and operate all core flows
+accessibly.
+
+### F15 - User profile and preferences (P1)
+Build: explicit profile/preferences schema; settings UI; validation; defaults;
+import/export; ask before retaining personal details; preferences never affect
+authorization.
+Prove: migration, invalid values, privacy deletion and multi-user Windows profile tests.
+Acceptance: preferences are explicit, inspectable and do not affect authorization.
+
+### F16 - Conversation and persistent memory (P1)
+Build: separate session context, conversation history and user-approved durable memory;
+repositories; memory provenance; review/edit/delete UI; retention controls and export.
+Prove: isolation, consent, deletion, backup/restore, sensitive-data exclusion and migration
+tests.
+Acceptance: no durable memory is created silently; user can inspect and clear it.
+
+### F24 - Personality and presentation (P2)
+Build: response templates; tone/style settings; greetings; optional visual state machine;
+affect state kept separate from core state and memory; transparent non-sentient
+presentation.
+Prove: tone consistency, localization, no-manipulation review and settings persistence
+tests.
+Acceptance: NOVA does not claim real feelings, consciousness or emotional dependence.
+
+### F25 - Theme, accessibility and layout (P1)
+Build: design tokens; theme service; layout persistence; focus order; accessible labels;
+high-contrast mode; scaling; reduced motion; keyboard-first operation.
+Prove: keyboard-only walkthrough, screen-reader, scaling, contrast and reduced-motion
+tests.
+Acceptance: all primary tasks remain usable without mouse or animation.
+
+### F30 - Help, onboarding and capability discovery (P1)
+Build: first-run tour; searchable capability catalog; contextual help; command examples;
+permission and risk explanations; unavailable/needs-confirmation explanations.
+Prove: help search, stale capability docs, keyboard access and unsafe-example review
+tests.
+Acceptance: users can discover supported actions and understand why a request is
+unavailable or needs confirmation.
+
+### Phase 6 exit gate
+- [ ] F15, F16, F24, F25, F30 complete by Definition of Done with acceptance evidence
+- [ ] Stored profile, memory and preferences can be inspected, edited and cleared
+- [ ] No durable memory is created silently; sensitive-data exclusion proven
+- [ ] Personality remains transparent and non-deceptive
+- [ ] All primary tasks usable keyboard-only, with screen reader, scaling, contrast, reduced motion
+- [ ] Help/onboarding/capability discovery matches actual registry and explains refusals
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 7 - Automation (F18, F19, F21, F22)
+
+**Status:** Not started
+**Roadmap gate:** Workflow permissions are rechecked at each run; schedules visible and
+cancellable.
+
+### F18 - Workflow automation (P2)
+Build: workflow schema; builder; validation; dry-run; execution history; failure branches;
+recovery points; workflows built only from registered capability steps.
+Prove: graph validation, cycles, permission recheck, partial failure, cancellation and
+replay tests.
+Acceptance: a workflow cannot bypass capability authorization or hide side effects.
+
+### F19 - Scheduler and triggers (P2)
+Build: scheduler service; scheduled times and supported local triggers; Windows startup
+integration only with consent; missed-run policy; quiet hours; disable/pause controls;
+visible editable schedules.
+Prove: time-zone/DST, sleep/resume, duplicate trigger, missed run, cancellation and
+uninstall tests.
+Acceptance: every active schedule is visible, editable and easy to disable.
+
+### F21 - Notifications and reminders (P2)
+Build: local notification service; preferences; snooze/dismiss actions; quiet hours; deep
+links to activity records; minimal sensitive content; local reminders.
+Prove: permission denied, duplicate, quiet hours, expired reminder and accessibility
+tests.
+Acceptance: notifications are user-configurable and reveal minimal sensitive content.
+
+### F22 - Console and CLI (P2)
+Build: secondary structured command parser (verbs/arguments); help, status, capability
+listing and safe explicit capability invocation; no unrestricted shell; same contracts
+and policy gates as the GUI; resolve decision 8 on shipping scope.
+Prove: parser injection, unknown command, permission checks, cancellation and GUI/CLI
+parity tests.
+Acceptance: CLI uses the same contracts and policy gates as the GUI.
+
+### Phase 7 exit gate
+- [ ] F18, F19, F21, F22 complete by Definition of Done with acceptance evidence
+- [ ] Workflow permissions rechecked at every run; dry-run and failure branches proven
+- [ ] Active schedules visible, editable, cancellable; time-zone/DST/missed-run tested
+- [ ] Notifications configurable, quiet-hours aware, minimal sensitive content
+- [ ] CLI enforces identical policy/contracts and rejects raw shell escape
+- [ ] Decision 8 resolved and recorded
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 8 - Voice and portability (F20, F27, F29)
+
+**Status:** Not started
+**Roadmap gate:** Consent/privacy validated; install/update/recovery tested in clean VM.
+
+### F20 - Voice input and speech output (P2)
+Build: provider interface; offline provider prototype (resolve decision 7); push-to-talk;
+device selection; transcript review before action; speech output queue; voice uses the
+same interpretation and authorization path as text; no continuous recording by default.
+Prove: no-mic, noisy input, low confidence, false activation, mute, provider failure and
+privacy tests.
+Acceptance: voice cannot bypass confirmation and recording is not continuous by default.
+
+### F27 - Import, export, backup and restore (P2)
+Build: versioned export/import formats for settings, memories and workflows; backup
+transactions; restore preview; conflict strategy; integrity checks; user-controlled
+portability and recovery.
+Prove: corrupt archive, incompatible version, partial restore, duplicate IDs and deletion
+tests.
+Acceptance: restore never silently overwrites current user data.
+
+### F29 - Update and packaging (P2)
+Build: evaluate MSIX/runtime requirements (decisions 4-5); signed package pipeline
+including reviewed module assets; clean install, upgrade, rollback and uninstall; support
+matrix evidence.
+Prove: clean VM install, interrupted update, retained data, uninstall cleanup and
+supported OS matrix tests.
+Acceptance: release package installs and updates without corrupting user data; support
+matrix is evidence-based.
+
+### Phase 8 exit gate
+- [ ] F20, F27, F29 complete by Definition of Done with acceptance evidence
+- [ ] Voice consent/privacy validated; push-to-talk, transcript review, no bypass
+- [ ] Backup/restore preview, conflict handling and integrity checks proven
+- [ ] Clean-VM install/upgrade/rollback/uninstall verified on supported OS matrix
+- [ ] Decisions 4, 5, 7 resolved and recorded
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Phase 9 - Extensions (F23)
+
+**Status:** Not started
+**Roadmap gate:** Threat model and isolation assessment approved before third-party code
+is enabled.
+
+### F23 - Plugin and extension system (P3)
+Build: start with declarative manifests and approved PowerShell module packages; define
+trust, signature, compatibility and isolation model (resolve decision 6 via ADR and
+threat model) before enabling third-party execution; lifecycle for install, update,
+disable, uninstall and permission grants.
+Prove: manifest tampering, signature/hash mismatch, permission escalation, uninstall
+cleanup and sandbox-escape assessment tests.
+Acceptance: plugin installation never grants privileges automatically; untrusted code is
+isolated or disabled.
+
+### Phase 9 exit gate
+- [ ] F23 complete by Definition of Done with acceptance evidence
+- [ ] Decision 6 resolved; threat model and isolation assessment approved before third-party code
+- [ ] Plugin installation grants no privileges automatically
+- [ ] Untrusted code isolated or disabled; tampering/escalation tests pass
+- [ ] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET.
+
+---
+
+## Program Completion Declaration (entry to debugging)
+
+**Status:** Not started
+**Rule:** This declaration is made only after Phases 0-9 are complete and this entire
+checklist is evidenced. It means NOVA is a complete program ready for debugging; it is
+**not** a release.
+
+- [ ] Phases 0-9 all show PASSED with linked evidence
+- [ ] F01-F30 all `Done` by Definition of Done with acceptance evidence
+- [ ] Open decisions 1-8 resolved by ADR/evidence or explicitly deferred with scope
+- [ ] Full automated suite green from a clean build on the supported matrix: NOVA tests,
+      CIE regression, Pester, PSScriptAnalyzer, architecture and security tests
+- [ ] Packaged/installable artifact produced reproducibly; clean-VM install/upgrade/
+      uninstall flow verified (F29)
+- [ ] Docs, help, architecture, ADRs, README, feature plans and status agree with reality
+- [ ] Threat model, privacy review and accessibility review signed off
+- [ ] No open Blocker, Critical or High severity defect; Medium/Low triaged and recorded
+- [ ] Release candidate source revision, SDK/runtime versions and environment recorded
+- [ ] Program Completion Declaration signed in this tracker with date, commit and
+      evidence links
+
+**Declaration:** _Not made._
+
+---
+
+## Debugging Phase (D0-D9)
+
+**Status:** Not started
+**Entry:** Program Completion Declaration passed.
+**Purpose:** verify the complete program on real environments, find and fix defects,
+prove recovery and security boundaries, and produce a release candidate. Fixes are
+scoped; every fix needs a regression test. No new feature scope during debugging without
+an explicit decision recorded.
+
+**Defect severity vocabulary:** Blocker (no workaround, data loss/security/release stop),
+Critical (major function broken/security risk), High (significant function impaired),
+Medium (workaround exists), Low (cosmetic/minor).
+
+**Every defect record:** ID, severity, feature/phase, environment, repro steps, expected
+vs actual, evidence/logs (redacted), fix commit, regression test, verification result.
+
+### D0 - Debug baseline and instrumentation
+- [ ] Tag/release-candidate source revision; reproducible build; symbols/debug info
+- [ ] Environment matrix recorded: supported Windows versions, clean VM, standard and
+      non-admin user, display scaling/accessibility settings, offline conditions
+- [ ] Defect tracker/template in place with severity vocabulary
+- [ ] Debug logging/export, crash capture and recovery paths verified privacy-safe
+- [ ] Debug entry review: scope freeze, known limitations list, test data plan
+
+### D1 - Automated verification sweep
+- [ ] Run complete NOVA and CIE suites from clean build (Debug + Release)
+- [ ] Run all PowerShell module Pester and PSScriptAnalyzer checks
+- [ ] Run unit, contract, integration, UI, security/permission and performance tests
+- [ ] Identify coverage gaps and add missing tests
+- [ ] Detect and resolve flaky tests; quarantine with owner if unresolved
+- [ ] Every failure fixed or triaged with defect record + regression test
+
+### D2 - Install, packaging, startup and update
+- [ ] Clean-VM install on every supported OS/build in the matrix
+- [ ] First-run/onboarding, startup, shutdown and single-instance/secondary launch
+- [ ] Upgrade, rollback, interrupted update and repair paths
+- [ ] Uninstall cleanup and user-data retention/removal behaviour
+- [ ] Offline startup/operation; no mandatory network/account
+- [ ] Crash-at-startup and corrupt-install recovery paths
+
+### D3 - Language, dialogue, conversation, memory and learning
+- [ ] All CIE outcomes, clarification, disambiguation, negation and corrections end-to-end
+- [ ] Session isolation, reset/cancel, restart/session persistence and context expiry
+- [ ] Long, malformed, empty, multilingual and fuzz inputs never crash or execute
+- [ ] Conversation history/reply vs proposed operation distinction verified
+- [ ] Durable memory consent, inspect/edit/delete, retention and sensitive-data exclusion
+- [ ] Vocabulary approval/rejection, poisoning resistance and regression corpus
+- [ ] Confirm no execution path from NLP/language layer (architecture + runtime)
+
+### D4 - Registry, planning, authorization and confirmations
+- [ ] Capability manifest/registry: duplicates, disabled, incompatible versions, malicious manifests
+- [ ] Plan validation, ordering, dependencies, invalid parameters and partial failure
+- [ ] Deny-by-default policy matrix; permission revoke/change/timing checks
+- [ ] Exact-plan confirmation, expiration, changed parameters, replay rejection, bulk scope
+- [ ] No elevation smuggling; least privilege enforced
+- [ ] Audit records complete, correlated and privacy-safe
+- [ ] Cancellation, timeout, unknown-outcome and idempotency behaviour verified
+
+### D5 - Hybrid execution, PowerShell host, Windows adapters and first capabilities
+- [ ] Approved named PowerShell function runs; raw strings/injection rejected
+- [ ] Module loading, missing module, worker crash, hang/timeout, recycle and concurrency
+- [ ] Structured output schema validation and malformed output handling
+- [ ] F09 Windows adapters on supported OS matrix, unsupported API and denied access
+- [ ] F10 application resolution ambiguity, exact target reporting, disabled/missing app
+- [ ] F11 filesystem scopes, traversal, symlink/reparse, long path, locked file, preview/undo
+- [ ] F12 system readings accurate, timestamped, read-only, stale data handling
+- [ ] F13 protected/ambiguous process, PID reuse, stale selection and termination tests
+- [ ] F14 calculator precedence, locale, overflow, division by zero, fuzz and no-eval proof
+
+### D6 - Personalization, accessibility, UX and help
+- [ ] Keyboard-only walkthrough completes all primary tasks
+- [ ] Screen-reader labels/roles/focus order verified
+- [ ] Scaling, high contrast, reduced motion and theme persistence verified
+- [ ] Onboarding, help search, capability catalog and permission/risk explanations accurate
+- [ ] Profile/preferences/memory inspect/edit/delete verified; preferences do not affect authorization
+- [ ] Personality remains transparent and non-deceptive
+
+### D7 - Automation, scheduler, notifications, CLI and voice
+- [ ] Workflow dry-run, failure branches, recovery points and per-run reauthorization
+- [ ] Workflow cannot bypass capability authorization or hide side effects
+- [ ] Scheduler time zones/DST, sleep/resume, missed runs, duplicate triggers, disable/pause, uninstall cleanup
+- [ ] Notifications permission denied, duplicates, quiet hours, expired reminders, minimal content
+- [ ] CLI parity with GUI contracts/policy; injection/unknown command/help/status/cancel tests
+- [ ] Voice push-to-talk, transcript review, provider failure, no continuous recording, no confirmation bypass
+- [ ] Decisions 7-8 checks (voice provider/offline quality; CLI shipping scope)
+
+### D8 - Resilience, performance, privacy and portability
+- [ ] Soak test: long-running stability, memory/handle growth, repeated sessions/workflows
+- [ ] Performance: startup, interpretation latency, warm PowerShell invocation, concurrent sessions
+- [ ] Corrupt DB/log/config recovery and last-known-good fallback
+- [ ] Backup/restore: corrupt archive, incompatible version, conflict preview, partial restore, no silent overwrite
+- [ ] Data deletion/export completeness and log/diagnostic redaction review
+- [ ] Offline/network isolation check: no undisclosed network dependency
+- [ ] Accessibility and performance regressions from fixes checked
+
+### D9 - Defect closure, regression and release-candidate exit
+- [ ] All Blocker, Critical and High defects closed with verified regression tests
+- [ ] Medium/Low defects triaged, documented as known issues with owner/plan
+- [ ] Full automated suite green from clean build on final RC
+- [ ] Clean-VM install/upgrade/rollback/uninstall re-verified on final RC
+- [ ] Final docs, release notes, support matrix and known limitations updated
+- [ ] Release-candidate sign-off recorded with date, commit and evidence
+- [ ] Release tag created (debugging phase complete)
+
+**Debugging exit:** _Not reached._
+
+---
+
+## Evidence log
+
+Chronological record of completed milestones and their evidence. Add entries for every
+slice; keep commits, commands, test counts and limitations exact.
+
+- **2026-12-20 - Baseline import (`9648b2d`).** Git repository initialized at NOVA root;
+  blueprint pack (89 docs), vendored CIE in-tree, `_LEGACY/` scripts, `.gitignore` and
+  `.gitattributes` committed. No tests run at this commit (blueprint baseline only).
+- **2026-12-20 - CIE baseline audit (`6816f46`).** `plans/F03_cie_baseline_audit.md` added:
+  CIE builds on `net8.0` with SDK 8.0.424 and 14 test projects / 191 tests pass; API,
+  session, config and learning audit; doc-drift register D1-D6. Pack index/sums updated
+  (89 -> 90 files).
+- **2026-12-20 - F03 adapter slice (`4583f03`).** Added `NOVA.sln`, root `global.json`,
+  `Directory.Build.props`, `Directory.Packages.props`, `NOVA.Contracts.Language`,
+  `NOVA.Language` (CIE adapter), 57 tests and ADR-0001 (NOVA `net10.0`, CIE `net8.0`,
+  WinUI matrix open). Verified: Debug build 0 errors/0 NOVA warnings; Release build 0
+  errors; 57 NOVA tests pass; 191 CIE tests pass; pack 91/91 hashes match. Limitations:
+  no UI/CLI exposure, no live disambiguation case, timeout/telemetry hardening absent,
+  F03 not complete.
+- **2026-12-20 - Progress tracker introduced.** `PROGRESS.md` added at repo root;
+  `README.md` and `NOVA_Blueprint_Pack/agent/AI_BUILD_RULES.md` now require reading and
+  updating it for every slice; pack SHA256SUMS refreshed. No code or test changes.
