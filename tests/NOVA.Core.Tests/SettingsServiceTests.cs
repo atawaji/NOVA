@@ -295,5 +295,12 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("dashboard", document.RootElement.GetProperty("application").GetProperty("startRouteId").GetString());
         Assert.Equal("System", document.RootElement.GetProperty("appearance").GetProperty("theme").GetString());
+        Assert.False(document.RootElement.TryGetProperty("applicationSettings", out _));
+        Assert.False(document.RootElement.TryGetProperty("appearanceSettings", out _));
+        Assert.False(document.RootElement.TryGetProperty("languageSettings", out _));
+        Assert.False(document.RootElement.TryGetProperty("privacySettings", out _));
+        Assert.False(document.RootElement.TryGetProperty("diagnosticsSettings", out _));
+        Assert.False(document.RootElement.TryGetProperty("moduleSettings", out _));
+        Assert.False(document.RootElement.GetProperty("modules").TryGetProperty("disabledModules", out _));
     }
 }

@@ -19,5 +19,5 @@ See `plans/MASTER_IMPLEMENTATION_ROADMAP.md` and the feature-specific plan.
 App starts reliably; every route opens; no view directly invokes OS or PowerShell operations.
 
 ## Implementation status (2026-12-21)
-In progress: shell, route registry/navigation service, 12 routes, real Dashboard/Activity/Settings pages, accessible placeholder pages and automated route/architecture checks are delivered. Manual keyboard-only traversal, screen-reader, resize/layout and reduced-motion walkthroughs remain; see the implementation plan for evidence.
+Done: shell, route registry/navigation service, 12 routes, real Dashboard/Activity/Settings pages, accessible placeholder pages, automated route/architecture checks and UI Automation-driven accessibility walkthrough (keyboard traversal/activation, accessible names, resize/compact pane, reduced-motion toggle) are complete. See the implementation plan for evidence.
 

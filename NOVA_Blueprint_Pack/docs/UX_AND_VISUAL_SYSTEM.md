@@ -16,7 +16,7 @@ Every running operation shows what is happening, the capability used, progress w
 Keyboard navigation, visible focus, screen-reader labels, scalable text, high-contrast support, reduced-motion mode and no information conveyed by colour alone. Animation must never block task completion.
 
 ## Phase 1 implementation (2026-12-21)
-The shell uses standard WinUI `NavigationView` groups for all 12 routes, `ScrollViewer` content pages, visible InfoBar feedback, theme selection (system/light/dark), automation names on interactive controls and a persisted reduced-motion preference. No custom decorative animation is present yet. Manual keyboard-only traversal, screen-reader (Narrator) label/focus review, resize/layout checks and reduced-motion visual verification remain open for F01.
+The shell uses standard WinUI `NavigationView` groups for all 12 routes, `ScrollViewer` content pages, visible InfoBar feedback, theme selection (system/light/dark), automation names on interactive controls and a persisted reduced-motion preference. No custom decorative animation is present yet. A `winapp ui` UI Automation walkthrough on the validated host verified keyboard Tab/arrow/Enter traversal and activation for all 12 routes, Back navigation, accessible names for navigation/controls/cards/export dialog, responsive compact pane and keyboard pane toggle at 900x600 and 520x500, and reduced-motion toggle persistence. A human Narrator session remains recommended when future visual changes land.
 
 
 ## Assistant personality

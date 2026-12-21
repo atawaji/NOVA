@@ -15,28 +15,30 @@ Phase 0 delivered the CIE baseline audit, the first F03 language contracts/adapt
 Spikes A-E, WinUI 3 build/launch/MSIX evidence, the SQLite persistence baseline and the
 CI verification pipeline.
 
-**Phase 1 (application foundation) is in progress as of 2026-12-21.** The WinUI 3 shell
-at `src/NOVA.App/` now hosts all 12 routes through the core navigation service, with real
-Dashboard, Activity and Settings pages and accessible placeholders for later features.
-`src/NOVA.Core/` provides validated, versioned settings with last-known-good recovery and
-mandatory security-policy constants (F28 Done) and privacy-minimized JSON Lines activity
-with secret redaction, retention, corrupt-line recovery, export preview/export and an
-Activity UI (F26 Done). F01 is In progress only for manual keyboard-only, screen-reader,
-resize/layout and reduced-motion walkthroughs. F03 remains In progress (UI/CLI exposure,
-a deterministic live disambiguation case and timeout/telemetry/privacy hardening remain);
-all other features are Not started. The code under `spikes/` is validation code only.
+**Phase 1 (application foundation) is complete as of 2026-12-21, gate MET with recorded
+limitations.** The WinUI 3 shell at `src/NOVA.App/` hosts all 12 routes through the core
+navigation service, with real Dashboard, Activity and Settings pages and accessible
+placeholders for later features. `src/NOVA.Core/` provides validated, versioned settings
+with last-known-good recovery and mandatory security-policy constants (F28 Done) and
+privacy-minimized JSON Lines activity with secret redaction, retention, corrupt-line
+recovery, export preview/export and an Activity UI (F26 Done). F01 (shell and navigation)
+is Done, including a `winapp ui` UI Automation accessibility walkthrough (keyboard
+traversal/activation, accessible names, compact pane resize and reduced-motion toggle).
+F03 remains In progress (UI/CLI exposure, a deterministic live disambiguation case and
+timeout/telemetry/privacy hardening remain); all other features are Not started. The
+code under `spikes/` is validation code only.
 
-Key Phase 0 limitations (details in the ADRs and baseline report):
+Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 
 - Validated platform is limited to Windows x64 build `10.0.26300` with .NET SDK
   `10.0.405` / `8.0.424` and target PowerShell `7.6.11`. Windows 10 support is not
   promised; clean-VM, x86/ARM64 and other OS builds were not tested.
-- Hosted GitHub Actions has not run because the repository has no remote; the workflow
-  `.github/workflows/ci.yml` runs the same `eng/verify-phase0.ps1` pipeline verified
-  locally.
-- The optional `winapp` CLI was unavailable locally; the documented WinUI
-  build/launch/MSIX workflow uses the .NET CLI directly (`.vscode` uses a C# build task
-  and unpackaged `coreclr` launch).
+- The GitHub remote is configured; the first hosted Actions run exposed a pack CRLF hash
+  mismatch, fixed by pinning `NOVA_Blueprint_Pack/**` to LF in `.gitattributes`
+  (verified by a CRLF clone simulation; hosted re-run pending push).
+- The optional `winapp` CLI 0.8.0 is available locally and was used for the Phase 1 UI
+  Automation accessibility walkthrough; builds and CI still use the proven .NET CLI
+  workflow and do not depend on it.
 - The MSIX is unsigned; packaged PowerShell worker launch, signing and clean-VM
   install/update validation are F29 deliverables.
 

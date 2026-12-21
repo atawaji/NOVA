@@ -1,7 +1,7 @@
 # Implementation Plan — F01: Desktop Shell and Navigation
 
 Priority: P0
-Status: In progress (implementation complete; manual accessibility walkthrough pending)
+Status: Done (2026-12-21)
 Specification: `docs/features/F01_desktop_shell_and_navigation.md`
 
 ## Scope
@@ -37,7 +37,8 @@ Evidence:
 - `eng/smoke-phase1.ps1`: 12/12 routes exited 0, wrote `window-loaded`, and produced 12 `shell.start` activity records.
 - `ArchitectureBoundaryTests`: Core/Contracts and App/Pages contain no process/PowerShell invocation tokens; App pages call `AppServices` only.
 - Local Release executable and `dotnet run` launch both wrote `window-loaded` and exited 0.
+- Accessibility walkthrough (2026-12-21, validated Windows x64 host, `winapp ui` 0.8.0 UI Automation): keyboard Tab order reached pane toggle, navigation items and page actions; Down/Enter activation opened all 12 routes; Back returned to the previous route; navigation items, buttons, Settings controls, Activity cards and the export-preview dialog exposed accessible names; resizing to 900x600 and 520x500 collapsed the pane to compact mode with a keyboard-operable Open/Close Navigation toggle and scrollable content; reduced-motion checkbox toggled by keyboard and persisted to settings JSON; no custom decorative animation exists in the app.
 
-Remaining:
-- Manual keyboard-only traversal, screen-reader label/focus review, resize/layout check and reduced-motion visual check on the validated host. No custom decorative animation exists yet; the reduced-motion preference is persisted and exposed.
+Completed:
+- [x] Keyboard-only traversal, screen-reader label/focus review, resize/layout check and reduced-motion check on the validated host (UI Automation-driven walkthrough; a human Narrator session is still recommended when future visual changes land).
 

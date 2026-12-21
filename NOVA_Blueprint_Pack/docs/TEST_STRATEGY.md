@@ -62,10 +62,11 @@ Results:
 | `dotnet test NOVA.sln -c Release` | **127 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 57, `NOVA.Core.Tests` 35 (6 navigation, 16 settings, 10 activity, 3 architecture), `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
 | `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
 | `eng/smoke-phase1.ps1` | 12/12 routes exited 0, wrote `window-loaded`, isolated data dir contained 12 `shell.start` records |
+| `winapp ui` 0.8.0 accessibility walkthrough | keyboard Tab/arrow/Enter opened all 12 routes; Back worked; accessible names present; 900x600/520x500 compact pane with keyboard toggle; reduced-motion persisted |
 | `dotnet run` and Release executable launch smoke | wrote `window-loaded`, exited 0 |
 | MSIX publish (unsigned development) | `NOVA.App_1.0.0.0_x64.msix` 60,308,907 bytes; non-fatal `mspdbcmf.exe` symbol warning |
 | PSScriptAnalyzer via `eng/check-powershell.ps1` | **0 findings** across 8 NOVA-owned PowerShell files |
 | Blueprint pack | `eng/verify-pack.ps1`: 96 indexed files, 96 matching hashes, 0 mismatches |
 
-Limitations: F01 manual keyboard-only, screen-reader, resize/layout and reduced-motion walkthroughs remain; hosted GitHub Actions still unrun; no clean-VM/packaged-install validation. Phase 1 route smoke is a local probe, not part of the headless CI pipeline.
+Limitations: accessibility walkthrough was UI Automation-driven on the validated host (human Narrator pass recommended for future visual changes); hosted GitHub Actions first run exposed a pack CRLF hash mismatch, fixed with `.gitattributes` LF pinning and verified by CRLF clone simulation (hosted re-run pending push); no clean-VM/Windows 10/x86/ARM64 validation. Phase 1 route smoke is a local probe, not part of the headless CI pipeline.
 

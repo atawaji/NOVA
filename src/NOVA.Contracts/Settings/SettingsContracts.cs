@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace NOVA.Contracts.Settings;
 
 /// <summary>Application appearance preference.</summary>
@@ -71,6 +73,7 @@ public sealed record DiagnosticsSettings(DiagnosticLevel MinimumLevel = Diagnost
 public sealed record ModuleSettings(IReadOnlyList<string>? DisabledModuleIds = null)
 {
     /// <summary>Disabled module identifiers, never null.</summary>
+    [JsonIgnore]
     public IReadOnlyList<string> DisabledModules => DisabledModuleIds ?? [];
 }
 
@@ -98,21 +101,27 @@ public sealed record NovaSettings(
     public const int CurrentSchemaVersion = 1;
 
     /// <summary>Application settings, defaulted when absent.</summary>
+    [JsonIgnore]
     public ApplicationSettings ApplicationSettings => Application ?? new ApplicationSettings();
 
     /// <summary>Appearance settings, defaulted when absent.</summary>
+    [JsonIgnore]
     public AppearanceSettings AppearanceSettings => Appearance ?? new AppearanceSettings();
 
     /// <summary>Language settings, defaulted when absent.</summary>
+    [JsonIgnore]
     public LanguageSettings LanguageSettings => Language ?? new LanguageSettings();
 
     /// <summary>Privacy settings, defaulted when absent.</summary>
+    [JsonIgnore]
     public PrivacySettings PrivacySettings => Privacy ?? new PrivacySettings();
 
     /// <summary>Diagnostic settings, defaulted when absent.</summary>
+    [JsonIgnore]
     public DiagnosticsSettings DiagnosticsSettings => Diagnostics ?? new DiagnosticsSettings();
 
     /// <summary>Module settings, defaulted when absent.</summary>
+    [JsonIgnore]
     public ModuleSettings ModuleSettings => Modules ?? new ModuleSettings();
 
     /// <summary>Creates the built-in default settings.</summary>

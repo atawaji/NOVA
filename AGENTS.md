@@ -49,8 +49,9 @@ only through the approved NOVA PowerShell host protocol (see
 
 ## Optional WinApp CLI
 
-The [WinApp CLI](https://github.com/microsoft/WinAppCli) is optional tooling. It is not
-installed on the validated development host and its VS Code integration is unverified;
-the .NET CLI workflow above is the proven path. If it is available on your machine, use
-`winapp --help` / `winapp <command> --help` to discover commands. Do not make builds or
-tests depend on it.
+The [WinApp CLI](https://github.com/microsoft/WinAppCli) is optional tooling. It is
+available on the validated development host (0.8.0; `winapp ui` was used for the Phase 1
+accessibility walkthrough) and its VS Code integration is unverified. The .NET CLI
+workflow above remains the proven path for builds, tests and CI. If it is available on
+your machine, use `winapp --help` / `winapp <command> --help` to discover commands. Do not
+make builds or tests depend on it.
