@@ -58,22 +58,27 @@ Source blueprint references:
 
 ## Current snapshot
 
-- **As of:** 2026-12-20
-- **Last commit:** Phase 0 closure slice (current `HEAD`): Spikes A-E, Phase 0 ADRs/reports,
-  CI verification pipeline and this tracker update.
-- **Overall build status:** Phase 0 complete; build phases 1-9 in progress/not started;
-  no production NOVA desktop app, PowerShell host or runnable feature exists yet.
+- **As of:** 2026-12-21
+- **Last commit:** `fce56bd` (`Phase 0 Complete`) plus the preflight repair slice in this
+  commit: WinUI shell scaffold repaired into `src/NOVA.App`, added to `NOVA.sln`/CI,
+  manifest and tooling aligned with ADR-0003.
+- **Overall build status:** Phase 0 complete; the WinUI 3 desktop shell scaffold
+  (`src/NOVA.App`) builds, launches locally and publishes an unsigned MSIX; no
+  production feature (navigation/routes, PowerShell host, settings, activity) exists yet.
 - **Phase 0:** Complete - gate met with recorded limitations. Baseline import, CIE audit,
   `net10.0` target decision, legacy static audit, Spikes A-E, WinUI/MSIX proof, SQLite
   baseline, CI workflow/local pipeline, baseline report and review are recorded.
   Hosted CI has not run (no remote); WinUI/Spike validation is limited to Windows x64
   build `10.0.26300`; packaged worker launch, signing and clean-VM validation remain F29.
-- **Phases 1-9:** Phase 2 has one early adapter slice (F03, In progress); all other feature
+  Preflight repair of `fce56bd` moved the broken root WinUI template into `src/NOVA.App`
+  and re-verified build/launch/MSIX (see evidence log).
+- **Phases 1-9:** Phase 1 has only the WinUI shell scaffold preflight (F01 still Not
+  started); Phase 2 has one early adapter slice (F03, In progress); all other feature
   work is not started.
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
-**Verified baseline (2026-12-20, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
+**Verified baseline (2026-12-21, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
 target PowerShell 7.6.11):**
 
 | Check | Result |
@@ -83,6 +88,7 @@ target PowerShell 7.6.11):**
 | `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
 | `dotnet test NOVA.sln -c Release` | **92 passed, 0 failed** (`net10.0`): language 57, capability boundary 17, persistence 18 |
 | `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
+| `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned 60,226,900-byte `NOVA.App_1.0.0.0_x64.msix` (non-fatal `mspdbcmf.exe` warning) |
 | Pester `tests/PowerShell` | **11 passed, 0 failed** (Pester 6.3.0) |
 | `eng/check-powershell.ps1` | **0 findings** across 7 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
 | `NOVA_Blueprint_Pack/SHA256SUMS.txt` | **96 files** indexed/hashed, 0 mismatches (`eng/verify-pack.ps1`) |
@@ -105,9 +111,18 @@ target PowerShell 7.6.11):**
 - `01d016c` - living `PROGRESS.md` tracker with phases 0-9, F01-F30 status, Program
   Completion Declaration and debugging milestones D0-D9; workflow rules and README wired.
 - `b434017` - complete legacy batch static audit (`NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`).
-- Phase 0 closure slice (current `HEAD`) - Spikes A-E implementations/harnesses/tests,
+- Phase 0 closure slice (`a9253e0`) - Spikes A-E implementations/harnesses/tests,
   ADR-0002/0003/0004, Phase 0 baseline report/review, decision register updates, `eng/`
   verification scripts and `.github/workflows/ci.yml`; pack 96/96 verified.
+- `fce56bd` - `Phase 0 Complete`: added root WinUI template scaffold, `AGENTS.md`,
+  `.vscode/` and root `.gitignore` changes; root `NOVA.csproj` did not build (repo-wide
+  globbing, TFM/manifest/tooling drift).
+- Preflight repair slice (this commit) - moved/repaired the WinUI scaffold into
+  `src/NOVA.App`, added it to `NOVA.sln` and verification/CI, cleaned
+  `Package.appxmanifest` (development identity, `Windows.Desktop`, `runFullTrust` only),
+  aligned TFM/packages with ADR-0003, replaced unavailable `winapp` launch config with
+  dotnet CLI/C# tasks, and recorded evidence in `PROGRESS.md`, `README.md`,
+  ADR-0003/decision register/RELEASE_AND_PACKAGING (pack 96/96 re-verified).
 
 **Open decisions (from `docs/DECISION_REGISTER.md`)**
 1. ~~WinUI 3 / Windows App SDK support matrix~~ - **Resolved** by ADR-0001 + ADR-0003:
@@ -165,7 +180,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 
 | ID | Feature | Priority | Phase | Status | Current evidence / notes |
 |---|---|---|---|---:|---|
-| F01 | Desktop shell and navigation | P0 | 1 | Not started | No WinUI project yet (depends on Spike B) |
+| F01 | Desktop shell and navigation | P0 | 1 | Not started | Preflight WinUI shell scaffold at `src/NOVA.App` builds, launches and publishes MSIX (repair of `fce56bd`, added to `NOVA.sln`/CI). Navigation service, route registry, view models, shell tests and accessibility acceptance not implemented yet |
 | F02 | Assistant conversation | P0 | 2 | Not started | No UI or conversation service yet |
 | F03 | CIE language engine integration | P0 | 2 | **In progress** | Contracts + adapter + mapper + 57 tests (`4583f03`); Spike C harness passed Phase 0 baseline proof (2 isolated sessions, intent + clarification, no OS action). Remaining: presentation/CLI exposure, live end-to-end disambiguation case, timeout/telemetry/recovery/privacy hardening, final exit evidence |
 | F04 | Dialogue, clarification and context | P0 | 2 | Not started | - |
@@ -193,7 +208,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F26 | Activity, diagnostics and audit | P0 | 1 | Not started | - |
 | F27 | Import, export, backup and restore | P2 | 8 | Not started | - |
 | F28 | Settings and configuration | P0 | 1 | Not started | - |
-| F29 | Update and packaging | P2 | 8 | Not started | - |
+| F29 | Update and packaging | P2 | 8 | Not started | Preflight `src/NOVA.App` MSIX publish verified (unsigned 60,226,900 bytes); signing, symbol packaging, clean-VM install/upgrade/rollback, packaged worker and support matrix remain |
 | F30 | Help, onboarding and capability discovery | P1 | 6 | Not started | - |
 
 **Feature total:** 30 - Done 0, In progress 1 (F03), Not started 29.
@@ -917,3 +932,30 @@ slice; keep commits, commands, test counts and limitations exact.
   install-update-rollback remain F29. No feature marked Done; F03 stays In progress;
   F08/F27 production work not started. Reports in ignored `artifacts/phase0/`; local log
   `C:\Temp\opencode\phase0-verify-final.log`.
+- **2026-12-21 - Preflight WinUI scaffold repair (commit following `fce56bd`).**
+  `fce56bd` added a root-level WinUI template (`NOVA.csproj` at repo root) that failed to
+  build (`dotnet build NOVA.csproj -c Debug`: 1281 errors; default globs pulled
+  `CIE/`, `src/`, `spikes/`, `tests/` into the app; TFM `net10.0-windows10.0.26100.0`
+  conflicted with ADR-0003; manifest had placeholder identity, `Windows.Universal` and
+  unapproved `systemAIModels`; `.vscode`/`AGENTS.md` assumed unavailable `winapp` CLI).
+  Repair: moved app files and assets to `src/NOVA.App` (`NOVA.App.csproj`, root namespace
+  `NOVA`, `net10.0-windows10.0.19041.0`, `TargetPlatformMinVersion` `10.0.17763.0`, x64
+  `win-x64`, `Microsoft.WindowsAppSDK 2.7.2`, `Microsoft.Windows.SDK.BuildTools
+  10.0.28000.3231`, `WindowsPackageType=None` + `WindowsAppSDKSelfContained=true`,
+  `GenerateDocumentationFile=false`, nullable/C#14/warnings-as-errors; removed WinApp CLI
+  package reference), added to `NOVA.sln` under `src`; manifest now development identity
+  `NOVA.Desktop`/`CN=NOVA Development`, `Windows.Desktop` `MinVersion 10.0.17763.0` /
+  `MaxVersionTested 10.0.26300.0`, `runFullTrust` only; cleaned app code/usings, added
+  accessible placeholder page and `NOVA_APP_MARKER`/`NOVA_APP_AUTOCLOSE_MS` launch smoke
+  hooks; `.vscode` uses C# build task + unpackaged `coreclr` launch; `AGENTS.md`/`README`
+  document dotnet CLI and optional `winapp`; `eng/verify-phase0.ps1` and CI now build and
+  MSIX-publish the app; updated ADR-0003 addendum, `DECISION_REGISTER.md`,
+  `RELEASE_AND_PACKAGING.md` (pack 96/96 re-verified). Verified locally on Windows x64
+  `10.0.26300`: `dotnet build NOVA.sln` Debug and Release 0 errors/0 NOVA warnings (5
+  pre-existing CIE warnings); `dotnet test NOVA.sln -c Release --no-build` 92 passed;
+  Release `NOVA.exe` and `dotnet run` launch wrote `window-loaded` and exited 0; `dotnet
+  publish ... -p:WindowsPackageType=MSIX ...` produced unsigned
+  `NOVA.App_1.0.0.0_x64.msix` (60,226,900 bytes, non-fatal `mspdbcmf.exe` warning);
+  `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` **PASS** (local; hosted CI still
+  unrun). F01 remains Not started (no navigation/routes/tests yet); F29 remains Not
+  started (signing/clean-VM/packaged worker).

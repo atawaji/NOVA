@@ -1,10 +1,10 @@
 {
   "profiles": {
-    "NOVA (Package)": {
-      "commandName": "MsixPackage"
-    },
     "NOVA (Unpackaged)": {
       "commandName": "Project"
+    },
+    "NOVA (Package)": {
+      "commandName": "MsixPackage"
     }
   }
 }

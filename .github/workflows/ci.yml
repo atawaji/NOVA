@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   windows-validation:
-    name: Windows build, tests and Phase 0 spikes
+    name: Windows build, tests, WinUI app and Phase 0 spikes
     runs-on: windows-latest
     timeout-minutes: 45
 

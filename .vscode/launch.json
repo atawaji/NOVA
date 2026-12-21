@@ -2,9 +2,13 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
-			"type": "winapp",
+			"name": "NOVA.App (Unpackaged Debug)",
+			"type": "coreclr",
 			"request": "launch",
-			"name": "WinApp: Launch and Attach"
+			"preLaunchTask": "build-nova-app-debug",
+			"program": "${workspaceFolder}/src/NOVA.App/bin/Debug/net10.0-windows10.0.19041.0/win-x64/NOVA.exe",
+			"cwd": "${workspaceFolder}/src/NOVA.App/bin/Debug/net10.0-windows10.0.19041.0/win-x64",
+			"console": "internalConsole"
 		}
 	]
 }

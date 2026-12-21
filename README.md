@@ -15,10 +15,14 @@ Phase 0 delivered the CIE baseline audit, the first F03 language contracts/adapt
 Spikes A-E, WinUI 3 build/launch/MSIX evidence, the SQLite persistence baseline and the
 CI verification pipeline.
 
-There is still **no production desktop app, PowerShell automation host or runnable
-feature**. F03 remains In progress (UI/CLI exposure, a deterministic live disambiguation
-case and timeout/telemetry/privacy hardening remain); every other feature is Not started.
-The WinUI app and libraries under `spikes/` are validation code only.
+A preflight WinUI 3 desktop shell scaffold now lives at `src/NOVA.App/` and is part of
+`NOVA.sln`, the local verification pipeline and CI. It builds, launches locally and
+publishes an unsigned development MSIX, but it is **only a shell scaffold**: there is
+still **no production feature** (no navigation/routes, PowerShell automation host,
+settings or activity services). F03 remains In progress (UI/CLI exposure, a deterministic
+live disambiguation case and timeout/telemetry/privacy hardening remain); F01, F26, F28
+and every other feature are Not started. The code under `spikes/` is validation code
+only.
 
 Key Phase 0 limitations (details in the ADRs and baseline report):
 
@@ -28,8 +32,9 @@ Key Phase 0 limitations (details in the ADRs and baseline report):
 - Hosted GitHub Actions has not run because the repository has no remote; the workflow
   `.github/workflows/ci.yml` runs the same `eng/verify-phase0.ps1` pipeline verified
   locally.
-- The optional `winapp` CLI was unavailable locally; the WinUI build/launch/MSIX proof
-  used the .NET CLI directly.
+- The optional `winapp` CLI was unavailable locally; the documented WinUI
+  build/launch/MSIX workflow uses the .NET CLI directly (`.vscode` uses a C# build task
+  and unpackaged `coreclr` launch).
 - The MSIX is unsigned; packaged PowerShell worker launch, signing and clean-VM
   install/update validation are F29 deliverables.
 
@@ -40,6 +45,7 @@ Key Phase 0 limitations (details in the ADRs and baseline report):
 | `PROGRESS.md` | Living build tracker: phase milestones, feature status, gates, debugging milestones and evidence log. |
 | `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans, ADRs and Phase 0 reports). Start at its `README.md`. |
 | `CIE/` | Vendored Custom Intent Engine - deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
+| `src/NOVA.App/` | WinUI 3 desktop shell preflight scaffold (`net10.0-windows10.0.19041.0`, x64, unpackaged self-contained Windows App SDK; MSIX publish profile via CLI). |
 | `src/NOVA.Contracts/` | Shared contracts; `Language/` holds `ILanguageService`, `InterpretationEnvelope` and friends. References no engine assembly. |
 | `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` (`CieLanguageService`, `InterpretationMapper`). |
 | `tests/NOVA.Language.Tests/` | Contract, integration, failure, concurrency and architecture tests (57). |
@@ -72,9 +78,22 @@ dotnet test  NOVA.sln            # NOVA tests (net10.0), 92 at time of writing
 
 dotnet test  CIE/CIE.sln         # CIE suite (net8.0), 191 tests; CIE's global.json selects SDK 8
 
-# Full Phase 0 pipeline (pack verify, Debug/Release builds, NOVA/CIE tests, Spikes A-E,
-# Pester 11/0 and PSScriptAnalyzer 0 findings). Use a PowerShell 7.6.11 path for the
-# Spike A worker comparison.
+# Run the WinUI shell scaffold locally (unpackaged, self-contained)
+dotnet run --project src\NOVA.App\NOVA.App.csproj -c Debug
+
+# Optional launch smoke test hooks
+$env:NOVA_APP_MARKER = 'C:\Temp\opencode\nova-marker.txt'
+$env:NOVA_APP_AUTOCLOSE_MS = '1200'
+dotnet run --project src\NOVA.App\NOVA.App.csproj -c Debug --no-build
+
+# Publish the unsigned development MSIX
+dotnet publish src\NOVA.App\NOVA.App.csproj -c Release -r win-x64 `
+  -p:WindowsPackageType=MSIX -p:WindowsAppSDKSelfContained=true `
+  -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false
+
+# Full Phase 0 pipeline (pack verify, Debug/Release builds, NOVA/CIE tests, app MSIX
+# publish, Spikes A-E, Pester 11/0 and PSScriptAnalyzer 0 findings). Use a PowerShell
+# 7.6.11 path for the Spike A worker comparison.
 pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <path-to-pwsh-7.6.11>\pwsh.exe
 ```
 

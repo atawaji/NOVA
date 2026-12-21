@@ -26,6 +26,10 @@ try {
     dotnet build NOVA.sln -c Release --nologo
     dotnet test NOVA.sln -c Release --no-build --nologo
 
+    # WinUI desktop shell preflight: explicit Release build and MSIX packaging.
+    dotnet build src\NOVA.App\NOVA.App.csproj -c Release --nologo
+    dotnet publish src\NOVA.App\NOVA.App.csproj -c Release -r win-x64 -p:WindowsPackageType=MSIX -p:WindowsAppSDKSelfContained=true -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false --nologo
+
     Push-Location -LiteralPath (Join-Path $RepoRoot 'CIE')
     try {
         dotnet test CIE.sln --nologo

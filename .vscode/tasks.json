@@ -1,0 +1,21 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "build-nova-app-debug",
+			"type": "process",
+			"command": "dotnet",
+			"args": [
+				"build",
+				"src/NOVA.App/NOVA.App.csproj",
+				"-c",
+				"Debug"
+			],
+			"group": {
+				"kind": "build",
+				"isDefault": true
+			},
+			"problemMatcher": "$msCompile"
+		}
+	]
+}

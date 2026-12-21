@@ -99,3 +99,36 @@ Project: `spikes/NOVA.Spike.WinUI/NOVA.Spike.WinUI.csproj`
   validation code and production shell work belongs to Phase 1/F01.
 - Decisions 1, 4 and 5 in `docs/DECISION_REGISTER.md` are resolved or narrowed with
   the F29 follow-up recorded above.
+
+## Preflight app scaffold addendum (2026-12-21)
+
+Commit `fce56bd` added a root-level WinUI template scaffold that did not build
+(`dotnet build NOVA.csproj -c Debug` reported 1281 errors from repo-wide default
+globbing, used the mismatched TFM `net10.0-windows10.0.26100.0`, and carried a
+placeholder manifest identity plus an unapproved `systemAIModels` capability). Before
+Phase 1 started, the scaffold was repaired into `src/NOVA.App/NOVA.App.csproj` and added
+to `NOVA.sln` under `src`:
+
+- TFM `net10.0-windows10.0.19041.0`, `TargetPlatformMinVersion` `10.0.17763.0`, x64 /
+  `win-x64`, `Microsoft.WindowsAppSDK` `2.7.2`, `Microsoft.Windows.SDK.BuildTools`
+  `10.0.28000.3231`, `WindowsPackageType=None` + `WindowsAppSDKSelfContained=true` for
+  local development, `GenerateDocumentationFile=false`, nullable enabled, warnings as
+  errors and C# 14. No WinApp CLI package dependency.
+- `src/NOVA.App/Package.appxmanifest`: development identity `NOVA.Desktop` /
+  `CN=NOVA Development`; `Windows.Desktop` target with `MinVersion` `10.0.17763.0` and
+  `MaxVersionTested` `10.0.26300.0`; only `runFullTrust`. Removed `systemAIModels`,
+  phone identity and the `Windows.Universal` target.
+- Tooling: the .NET CLI remains the documented workflow; `.vscode` uses a C# build task
+  and unpackaged `coreclr` launch instead of the unavailable `winapp` launch type;
+  `AGENTS.md` records `winapp` as optional/unverified. `eng/verify-phase0.ps1` and CI
+  now also build and MSIX-publish `src/NOVA.App`.
+- Verified (2026-12-21, Windows `10.0.26300` x64): `dotnet build NOVA.sln` Debug and
+  Release succeeded with 0 errors and 0 NOVA-owned warnings; `dotnet test NOVA.sln -c
+  Release` passed 92 tests; local Release `NOVA.exe` and `dotnet run` launch wrote
+  `window-loaded` and exited 0; MSIX publish produced unsigned
+  `NOVA.App_1.0.0.0_x64.msix` (60,226,900 bytes) with the same non-fatal `mspdbcmf.exe`
+  symbol-package warning as Spike B.
+
+This remains a preflight shell scaffold, not F01 delivery: navigation, routes, view
+models, shell tests and accessibility acceptance remain Phase 1/F01 work. Packaging,
+signing and clean-VM validation remain F29.

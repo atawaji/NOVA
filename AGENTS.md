@@ -1,64 +1,56 @@
-# Working on this app
+# Working on NOVA
 
-This is a WinUI 3 app built with the
-[Windows App SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/).
+NOVA is a WinUI 3 desktop app built with the
+[Windows App SDK](https://learn.microsoft.com/windows/apps/windows-app-sdk/) on top of
+a hybrid C#/.NET + PowerShell runtime. C# owns the control plane; PowerShell is reached
+only through the approved NOVA PowerShell host protocol (see
+`NOVA_Blueprint_Pack/agent/AI_BUILD_RULES.md`).
 
-## Use the WinApp CLI
+## Project layout
 
-The [WinApp CLI](https://github.com/microsoft/WinAppCli) handles the
-Windows-specific parts of app development. Install it with:
-
-```powershell
-winget install Microsoft.winappcli --source winget
-```
-
-A sample of the commands it provides:
-
-| Command | Use it to |
-|---------|-----------|
-| `winapp run` | Build and launch the app with full MSIX package identity |
-| `winapp find-ui "<query>"` | Find a working WinUI code example before writing a control from scratch |
-| `winapp ui inspect -a <app>` | Inspect the running app's UI element tree |
-| `winapp ui invoke\|set-value\|send-keys` | Drive the UI to verify a change works |
-| `winapp ui screenshot -a <app>` | Capture the window as a PNG |
-| `winapp manifest` | Create and modify `Package.appxmanifest` |
-| `winapp package` / `winapp sign` | Build and code-sign an MSIX for distribution |
-| `winapp cert` | Create a development signing certificate |
-
-Prefer these over hand-rolled scripts for packaging, signing, and UI verification.
+- `src/NOVA.App/` - WinUI 3 desktop shell (`net10.0-windows10.0.19041.0`, x64,
+  unpackaged self-contained Windows App SDK for local development; explicit MSIX publish
+  for packaging). Manifest: `src/NOVA.App/Package.appxmanifest`.
+- `src/NOVA.Contracts/`, `src/NOVA.Language/` - control-plane contracts and CIE adapter.
+- `CIE/` - vendored Custom Intent Engine (`net8.0`, unmodified; returns plans only).
+- `spikes/` - Phase 0 validation code only; not production features.
+- `tests/` - xUnit and Pester suites.
+- `NOVA.sln` - includes the app, libraries, spikes and tests.
 
 ## Development workflow
 
-1. From the project directory, run `dotnet build` and fix any build errors.
-2. Launch with `dotnet run`. Keep the app running and use another terminal
-   for UI verification.
-3. Run `winapp ui inspect -a <app> --interactive`, replacing `<app>` with
-   the app's process name or PID. Use the reported selectors with
-   `winapp ui invoke` or `winapp ui set-value` to exercise the changed UI,
-   then inspect again to confirm the expected result. For visual changes,
-   capture a screenshot with `winapp ui screenshot -a <app> -o screenshot.png`.
+1. Read `PROGRESS.md` and `NOVA_Blueprint_Pack/agent/AI_BUILD_RULES.md` first.
+2. Build the solution and fix any errors or warnings:
+   ```powershell
+   dotnet build NOVA.sln -c Debug
+   dotnet build NOVA.sln -c Release
+   dotnet test  NOVA.sln -c Release --no-build
+   ```
+3. Run the desktop shell locally (unpackaged, self-contained):
+   ```powershell
+   dotnet run --project src\NOVA.App\NOVA.App.csproj -c Debug
+   ```
+   For automated launch checks, set `NOVA_APP_MARKER` to a file path (written with
+   `window-loaded` after the window loads) and optionally `NOVA_APP_AUTOCLOSE_MS` to
+   close the window after a delay.
+4. Package the MSIX (unsigned development package):
+   ```powershell
+   dotnet publish src\NOVA.App\NOVA.App.csproj -c Release -r win-x64 `
+     -p:WindowsPackageType=MSIX -p:WindowsAppSDKSelfContained=true `
+     -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false
+   ```
+5. Run the full local verification pipeline before committing (pack hashes, Debug/Release
+   builds, NOVA/CIE tests, Spikes A-E, app MSIX publish, Pester and PSScriptAnalyzer):
+   ```powershell
+   pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <path-to-pwsh-7.6.11>\pwsh.exe
+   ```
+6. If any file under `NOVA_Blueprint_Pack/` changed, refresh `SHA256SUMS.txt` and
+   `PACK_INDEX.md` and run `eng\verify-pack.ps1`.
 
-## Discovering commands
+## Optional WinApp CLI
 
-The list above is only a sample. Every command documents itself — check the
-help before guessing at syntax:
-
-```powershell
-winapp --help
-winapp <command> --help
-winapp --cli-schema      # full command tree as JSON, for tooling
-```
-
-## WinUI skills
-
-The [WinUI plugin](https://github.com/microsoft/WinAppCli/tree/main/plugins/winui)
-provides skills for design, development, UI testing, and packaging.
-Install it for GitHub Copilot CLI with:
-
-```powershell
-copilot plugin marketplace add microsoft/WinAppCli
-copilot plugin install winui@winappcli
-```
-
-For Claude Code or Codex, follow the
-[installation instructions](https://github.com/microsoft/WinAppCli#-using-with-ai-coding-agents).
+The [WinApp CLI](https://github.com/microsoft/WinAppCli) is optional tooling. It is not
+installed on the validated development host and its VS Code integration is unverified;
+the .NET CLI workflow above is the proven path. If it is available on your machine, use
+`winapp --help` / `winapp <command> --help` to discover commands. Do not make builds or
+tests depend on it.
