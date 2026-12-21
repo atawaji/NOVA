@@ -20,7 +20,7 @@ public sealed partial class MainWindow : Window
             AppWindow.SetIcon(iconPath);
         }
 
-        RootFrame.Navigate(typeof(MainPage));
+        RootFrame.Navigate(typeof(Pages.ShellPage));
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

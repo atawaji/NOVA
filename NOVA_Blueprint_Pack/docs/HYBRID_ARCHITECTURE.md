@@ -43,3 +43,7 @@ Normalize PowerShell errors, terminating exceptions, non-terminating errors, tim
 
 ## Why this hybrid
 C# supplies strong application structure, UI integration, compile-time contracts and reliable orchestration. PowerShell supplies deep Windows automation reach and a productive task language. The boundary makes the combination deliberate instead of a loose collection of scripts.
+
+## Phase 1 runtime slice (2026-12-21)
+WinUI 3 shell (`NOVA.App`) -> `AppServices` composition root -> `NOVA.Core` navigation/settings/activity services -> `NOVA.Contracts` DTOs. Settings are stored in validated JSON under `%LOCALAPPDATA%\NOVA\settings` with a last-known-good backup; activity is stored in redacted JSON Lines at `%LOCALAPPDATA%\NOVA\activity.jsonl`. CIE is not yet wired to the shell and no PowerShell host or Windows adapter is reachable from the Phase 1 UI.
+

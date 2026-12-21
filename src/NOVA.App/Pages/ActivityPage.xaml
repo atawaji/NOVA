@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="NOVA.Pages.ActivityPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <Grid Padding="24" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Style="{StaticResource NovaPageTitleStyle}" Text="Activity" />
+            <TextBlock
+                Style="{StaticResource NovaSecondaryTextStyle}"
+                Text="Privacy-minimized history of shell actions, settings changes and diagnostic exports. Secrets and excessive content are redacted before storage." />
+            <TextBlock x:Name="SummaryText" Margin="0,4,0,0" Text="Loading activity..." />
+        </StackPanel>
+
+        <StackPanel
+            Grid.Row="1"
+            Orientation="Horizontal"
+            Spacing="8">
+            <ComboBox
+                x:Name="StatusFilter"
+                AutomationProperties.Name="Filter activity by status"
+                SelectedIndex="0">
+                <ComboBoxItem Content="All statuses" />
+                <ComboBoxItem Content="Succeeded" />
+                <ComboBoxItem Content="Failed" />
+                <ComboBoxItem Content="Info" />
+                <ComboBoxItem Content="Started" />
+                <ComboBoxItem Content="Cancelled" />
+                <ComboBoxItem Content="Denied" />
+            </ComboBox>
+            <Button
+                AutomationProperties.Name="Refresh activity"
+                Click="OnRefreshClick"
+                Content="Refresh" />
+            <Button
+                AutomationProperties.Name="Preview diagnostic export"
+                Click="OnPreviewExportClick"
+                Content="Preview export" />
+            <Button
+                AutomationProperties.Name="Export redacted diagnostics"
+                Click="OnExportClick"
+                Content="Export redacted diagnostics" />
+        </StackPanel>
+
+        <InfoBar
+            x:Name="ActivityInfoBar"
+            Grid.Row="2"
+            IsClosable="True"
+            IsOpen="False" />
+
+        <ScrollViewer Grid.Row="3">
+            <StackPanel x:Name="EventsPanel" Spacing="8" />
+        </ScrollViewer>
+    </Grid>
+</Page>

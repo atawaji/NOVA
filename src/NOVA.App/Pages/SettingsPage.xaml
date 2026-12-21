@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="NOVA.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <ScrollViewer>
+        <StackPanel Padding="24" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource NovaPageTitleStyle}" Text="Settings" />
+                <TextBlock
+                    Style="{StaticResource NovaSecondaryTextStyle}"
+                    Text="Versioned, validated configuration. Invalid changes are rejected and keep your last active settings." />
+            </StackPanel>
+
+            <InfoBar
+                x:Name="SettingsInfoBar"
+                IsClosable="True"
+                IsOpen="False" />
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Application and appearance" />
+
+                    <ComboBox
+                        x:Name="StartRouteBox"
+                        AutomationProperties.Name="Start route"
+                        Header="Start route"
+                        HorizontalAlignment="Stretch" />
+
+                    <ComboBox
+                        x:Name="ThemeBox"
+                        AutomationProperties.Name="Theme"
+                        Header="Theme"
+                        HorizontalAlignment="Stretch"
+                        SelectedIndex="0">
+                        <ComboBoxItem Content="Follow Windows" />
+                        <ComboBoxItem Content="Light" />
+                        <ComboBoxItem Content="Dark" />
+                    </ComboBox>
+
+                    <CheckBox
+                        x:Name="ReducedMotionBox"
+                        AutomationProperties.Name="Reduce decorative motion"
+                        Content="Reduce decorative motion" />
+
+                    <TextBox
+                        x:Name="LanguageBox"
+                        AutomationProperties.Name="UI language"
+                        Header="UI language (BCP-47, for example en-US)" />
+
+                    <ComboBox
+                        x:Name="VerbosityBox"
+                        AutomationProperties.Name="Assistant response detail"
+                        Header="Assistant response detail"
+                        HorizontalAlignment="Stretch"
+                        SelectedIndex="0">
+                        <ComboBoxItem Content="Concise" />
+                        <ComboBoxItem Content="Detailed" />
+                    </ComboBox>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Privacy, diagnostics and modules" />
+
+                    <NumberBox
+                        x:Name="RetentionBox"
+                        AutomationProperties.Name="Activity retention days"
+                        Header="Activity retention (days, 1-365)"
+                        LargeChange="10"
+                        Maximum="365"
+                        Minimum="1"
+                        SmallChange="1"
+                        SpinButtonPlacementMode="Inline"
+                        Value="30" />
+
+                    <NumberBox
+                        x:Name="MaxEntriesBox"
+                        AutomationProperties.Name="Maximum retained activity entries"
+                        Header="Maximum retained activity entries (100-10000)"
+                        LargeChange="100"
+                        Maximum="10000"
+                        Minimum="100"
+                        SmallChange="50"
+                        SpinButtonPlacementMode="Inline"
+                        Value="1000" />
+
+                    <CheckBox
+                        x:Name="IncludeTargetSummariesBox"
+                        AutomationProperties.Name="Include redacted target summaries"
+                        Content="Store short redacted target summaries in activity records" />
+
+                    <ComboBox
+                        x:Name="DiagnosticLevelBox"
+                        AutomationProperties.Name="Minimum diagnostic level"
+                        Header="Minimum diagnostic level"
+                        HorizontalAlignment="Stretch"
+                        SelectedIndex="1">
+                        <ComboBoxItem Content="Debug" />
+                        <ComboBoxItem Content="Information" />
+                        <ComboBoxItem Content="Warning" />
+                        <ComboBoxItem Content="Error" />
+                    </ComboBox>
+
+                    <TextBox
+                        x:Name="DisabledModulesBox"
+                        AutomationProperties.Name="Disabled module identifiers"
+                        Header="Disabled module IDs (comma separated)" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Mandatory security controls" />
+                    <TextBlock
+                        TextWrapping="Wrap"
+                        Text="These platform controls are fixed constants, not editable settings. Configuration files cannot disable confirmations, grant elevation or allow raw shell execution." />
+                    <TextBlock
+                        x:Name="SecurityPolicyText"
+                        Style="{StaticResource NovaSecondaryTextStyle}" />
+                </StackPanel>
+            </Border>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    AutomationProperties.Name="Save settings"
+                    Click="OnSaveClick"
+                    Content="Save settings"
+                    Style="{StaticResource AccentButtonStyle}" />
+                <Button
+                    AutomationProperties.Name="Restore default settings"
+                    Click="OnResetClick"
+                    Content="Restore defaults" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

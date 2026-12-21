@@ -25,3 +25,12 @@ NOVA.App, NOVA.Core, NOVA.Contracts, NOVA.Language, NOVA.CIEAdapter, NOVA.Regist
 
 ## Boundary enforcement
 Use project references, architecture tests, module manifest checks, static script analysis, API contract tests, and code review. Any exception requires an ADR.
+
+## Phase 1 implementation mapping (2026-12-21)
+- `src/NOVA.App`: WinUI presentation shell (`Pages/*`, `Services/AppServices`, `Services/RoutePageMap`). Views call application services; no view invokes process or PowerShell APIs.
+- `src/NOVA.Core`: application services for navigation, settings and activity (`Navigation/`, `Settings/`, `Activity/`). References only `NOVA.Contracts`.
+- `src/NOVA.Contracts`: shared navigation, settings and activity DTOs/contracts; references no engine, host or Windows App SDK assembly.
+- `src/NOVA.Language`: CIE adapter (Phase 0 slice), not yet connected to the shell.
+- `tests/NOVA.Core.Tests`: 35 tests including architecture boundary checks over Core, Contracts and App pages.
+- PowerShell host, Windows adapters, capability registry and execution gate remain later phases; the Phase 1 shell has no execution path.
+

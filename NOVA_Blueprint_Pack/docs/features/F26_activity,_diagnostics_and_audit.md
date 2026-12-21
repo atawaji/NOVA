@@ -17,3 +17,7 @@ See `plans/MASTER_IMPLEMENTATION_ROADMAP.md` and the feature-specific plan.
 
 ## Acceptance criteria
 Every action has an auditable status without logging secrets or excessive content.
+
+## Implementation status (2026-12-21)
+Done: redacted JSON Lines activity service with retention, concurrent-write serialization, corrupt-line recovery, export preview/export and Activity UI; shell start, navigation, settings save/reset and export are audited. See the implementation plan for tests and limitations.
+

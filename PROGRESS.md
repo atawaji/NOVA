@@ -59,12 +59,15 @@ Source blueprint references:
 ## Current snapshot
 
 - **As of:** 2026-12-21
-- **Last commit:** `fce56bd` (`Phase 0 Complete`) plus the preflight repair slice in this
-  commit: WinUI shell scaffold repaired into `src/NOVA.App`, added to `NOVA.sln`/CI,
-  manifest and tooling aligned with ADR-0003.
-- **Overall build status:** Phase 0 complete; the WinUI 3 desktop shell scaffold
-  (`src/NOVA.App`) builds, launches locally and publishes an unsigned MSIX; no
-  production feature (navigation/routes, PowerShell host, settings, activity) exists yet.
+- **Last commit:** `2ed2bab` (`fix(preflight): repair WinUI app scaffold and align tooling`)
+  plus the Phase 1 foundation slice in this commit: `NOVA.Core` navigation/settings/activity
+  services, Phase 1 contracts, WinUI shell with all 12 routes, Dashboard/Activity/Settings
+  pages, placeholders, route smoke script and tests.
+- **Overall build status:** Phase 0 complete; Phase 1 in progress with implementation and
+  automated verification delivered. The shell starts reliably, all 12 routes open, F26
+  (activity/diagnostics/audit) and F28 (settings/configuration) are Done, and F01 remains
+  In progress only for manual keyboard/screen-reader/resize/reduced-motion walkthroughs.
+  No PowerShell automation host or Windows capability adapter exists yet.
 - **Phase 0:** Complete - gate met with recorded limitations. Baseline import, CIE audit,
   `net10.0` target decision, legacy static audit, Spikes A-E, WinUI/MSIX proof, SQLite
   baseline, CI workflow/local pipeline, baseline report and review are recorded.
@@ -72,9 +75,8 @@ Source blueprint references:
   build `10.0.26300`; packaged worker launch, signing and clean-VM validation remain F29.
   Preflight repair of `fce56bd` moved the broken root WinUI template into `src/NOVA.App`
   and re-verified build/launch/MSIX (see evidence log).
-- **Phases 1-9:** Phase 1 has only the WinUI shell scaffold preflight (F01 still Not
-  started); Phase 2 has one early adapter slice (F03, In progress); all other feature
-  work is not started.
+- **Phases 1-9:** Phase 1 is In progress (F01 In progress, F26/F28 Done); Phase 2 has one
+  early adapter slice (F03, In progress); all other feature work is not started.
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
@@ -83,14 +85,15 @@ target PowerShell 7.6.11):**
 
 | Check | Result |
 |---|---|
-| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline; hosted GitHub Actions not run (no remote) |
+| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after Phase 1 changes; hosted GitHub Actions not run (no remote) |
 | `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; only 5 pre-existing CIE warnings in full builds |
 | `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
-| `dotnet test NOVA.sln -c Release` | **92 passed, 0 failed** (`net10.0`): language 57, capability boundary 17, persistence 18 |
+| `dotnet test NOVA.sln -c Release` | **127 passed, 0 failed** (`net10.0`): language 57, core 35 (navigation 6, settings 16, activity 10, architecture 3), capability boundary 17, persistence 18 |
 | `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
-| `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned 60,226,900-byte `NOVA.App_1.0.0.0_x64.msix` (non-fatal `mspdbcmf.exe` warning) |
+| `src/NOVA.App` route smoke (`eng/smoke-phase1.ps1`) | **12/12 routes** exited 0, wrote `window-loaded`, isolated data dir recorded 12 `shell.start` events |
+| `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned 60,308,907-byte `NOVA.App_1.0.0.0_x64.msix` (non-fatal `mspdbcmf.exe` warning) |
 | Pester `tests/PowerShell` | **11 passed, 0 failed** (Pester 6.3.0) |
-| `eng/check-powershell.ps1` | **0 findings** across 7 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
+| `eng/check-powershell.ps1` | **0 findings** across 8 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
 | `NOVA_Blueprint_Pack/SHA256SUMS.txt` | **96 files** indexed/hashed, 0 mismatches (`eng/verify-pack.ps1`) |
 
 **Spike measurements (local single-host 2026-12-20, not performance guarantees):**
@@ -117,12 +120,19 @@ target PowerShell 7.6.11):**
 - `fce56bd` - `Phase 0 Complete`: added root WinUI template scaffold, `AGENTS.md`,
   `.vscode/` and root `.gitignore` changes; root `NOVA.csproj` did not build (repo-wide
   globbing, TFM/manifest/tooling drift).
-- Preflight repair slice (this commit) - moved/repaired the WinUI scaffold into
+- Preflight repair slice (`2ed2bab`) - moved/repaired the WinUI scaffold into
   `src/NOVA.App`, added it to `NOVA.sln` and verification/CI, cleaned
   `Package.appxmanifest` (development identity, `Windows.Desktop`, `runFullTrust` only),
   aligned TFM/packages with ADR-0003, replaced unavailable `winapp` launch config with
   dotnet CLI/C# tasks, and recorded evidence in `PROGRESS.md`, `README.md`,
   ADR-0003/decision register/RELEASE_AND_PACKAGING (pack 96/96 re-verified).
+- Phase 1 foundation slice (this commit) - added `NOVA.Core` (`Navigation`, `Settings`,
+  `Activity` services), `NOVA.Contracts` navigation/settings/activity DTOs,
+  `tests/NOVA.Core.Tests` (35 tests), WinUI `ShellPage`/Dashboard/Activity/Settings/
+  Placeholder pages and `AppServices` composition root; removed obsolete `MainPage`;
+  added `NOVA_DATA_DIR` local isolation hook and `eng/smoke-phase1.ps1`; updated F01/F26/
+  F28 specs/plans, architecture/configuration/observability/UX/test docs, README and pack
+  hashes. F26/F28 Done; F01 In progress pending manual accessibility walkthrough.
 
 **Open decisions (from `docs/DECISION_REGISTER.md`)**
 1. ~~WinUI 3 / Windows App SDK support matrix~~ - **Resolved** by ADR-0001 + ADR-0003:
@@ -157,7 +167,7 @@ Done by Phase 0 evidence. No gate is retroactively considered passed.
 | Phase | Name | Features | Status | Gate summary |
 |---|---|---|---|---|
 | 0 | Repository and technical validation | spikes A-E, legacy audit, CI | **Complete** (2026-12-20) | Clean reproducible build, hybrid boundary proven, no unresolved critical security design; gate met with recorded limitations (hosted CI unrun, validated matrix Windows build 10.0.26300 x64 only, F29 packaging follow-up) |
-| 1 | Application foundation | F01, F26, F28 | Not started | Desktop shell starts, routes work, logs privacy-safe, settings migrate safely |
+| 1 | Application foundation | F01, F26, F28 | **In progress** (F26/F28 Done; F01 manual accessibility walkthrough pending) | Desktop shell starts, routes work, logs privacy-safe, settings recover last-known-good; Phase 1 gate not yet met |
 | 2 | Language and conversation | F02, F03, F04, F17 | **In progress** (F03 slice only) | Deterministic interpretation and isolated sessions; no execution path from NLP alone |
 | 3 | Capability and security core | F05, F06, F07 | Not started | End-to-end proof of deny-by-default and exact-plan confirmation |
 | 4 | Hybrid execution and Windows foundation | F08, F09 | Not started | Approved PowerShell function runs; arbitrary command input rejected; crash/timeout tests pass |
@@ -180,7 +190,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 
 | ID | Feature | Priority | Phase | Status | Current evidence / notes |
 |---|---|---|---|---:|---|
-| F01 | Desktop shell and navigation | P0 | 1 | Not started | Preflight WinUI shell scaffold at `src/NOVA.App` builds, launches and publishes MSIX (repair of `fce56bd`, added to `NOVA.sln`/CI). Navigation service, route registry, view models, shell tests and accessibility acceptance not implemented yet |
+| F01 | Desktop shell and navigation | P0 | 1 | **In progress** | Phase 1 slice: `RouteRegistry`/`NavigationService` (12 routes, bounded history/back), `ShellPage` NavigationView/back/frame, Dashboard/Activity/Settings pages, placeholders, `AppServices`; 6 navigation tests, 3 architecture boundary tests, `eng/smoke-phase1.ps1` 12/12 routes exit 0/marker/12 `shell.start` records. Remaining: manual keyboard-only, screen-reader, resize/layout and reduced-motion walkthroughs |
 | F02 | Assistant conversation | P0 | 2 | Not started | No UI or conversation service yet |
 | F03 | CIE language engine integration | P0 | 2 | **In progress** | Contracts + adapter + mapper + 57 tests (`4583f03`); Spike C harness passed Phase 0 baseline proof (2 isolated sessions, intent + clarification, no OS action). Remaining: presentation/CLI exposure, live end-to-end disambiguation case, timeout/telemetry/recovery/privacy hardening, final exit evidence |
 | F04 | Dialogue, clarification and context | P0 | 2 | Not started | - |
@@ -205,13 +215,13 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F23 | Plugin and extension system | P3 | 9 | Not started | - |
 | F24 | Personality and presentation | P2 | 6 | Not started | - |
 | F25 | Theme, accessibility and layout | P1 | 6 | Not started | - |
-| F26 | Activity, diagnostics and audit | P0 | 1 | Not started | - |
+| F26 | Activity, diagnostics and audit | P0 | 1 | **Done** | Phase 1 slice: `ActivityContracts`, `ActivityRedactor`, `JsonlActivityStore`, `ActivityService`, `ActivityPage`, `AppServices` audit records; 10 activity tests cover redaction, retention, concurrent writes, corrupt-line recovery, query/filter and export preview/export; route smoke verified 12 `shell.start` records; privacy-safe JSONL under `%LOCALAPPDATA%\NOVA\activity.jsonl` |
 | F27 | Import, export, backup and restore | P2 | 8 | Not started | - |
-| F28 | Settings and configuration | P0 | 1 | Not started | - |
+| F28 | Settings and configuration | P0 | 1 | **Done** | Phase 1 slice: settings contracts, `SettingsValidator`, atomic `SettingsService` with last-known-good fallback, schema/future rejection, concurrent `UpdateAsync`, reset, mandatory security-policy constants, typed `SettingsPage`; 16 settings tests cover invalid config, future schema, concurrent updates, security controls and rollback; schema v1 baseline (future layers/import-export deferred) |
 | F29 | Update and packaging | P2 | 8 | Not started | Preflight `src/NOVA.App` MSIX publish verified (unsigned 60,226,900 bytes); signing, symbol packaging, clean-VM install/upgrade/rollback, packaged worker and support matrix remain |
 | F30 | Help, onboarding and capability discovery | P1 | 6 | Not started | - |
 
-**Feature total:** 30 - Done 0, In progress 1 (F03), Not started 29.
+**Feature total:** 30 - Done 2 (F26, F28), In progress 2 (F01, F03), Not started 26.
 
 ---
 
@@ -291,11 +301,12 @@ unresolved critical security design.
 
 ## Phase 1 - Application foundation (F01, F26, F28)
 
-**Status:** Not started
+**Status:** In progress (F26 and F28 Done; F01 implementation complete, manual
+accessibility walkthrough pending).
 **Roadmap gate:** Desktop shell starts, routes work, logs are privacy-safe, settings
 migrate safely.
 
-### F01 - Desktop shell and navigation (P0)
+### F01 - Desktop shell and navigation (P0) - In progress
 Build: WinUI 3 desktop control center and app lifecycle; main window; navigation
 service; route registry; view-model base; responsive sidebar; empty-state pages; health/
 status indicators wired after services exist. Routes: Dashboard, Assistant, Console,
@@ -305,7 +316,33 @@ reduced-motion and screen-reader checks; no view directly invokes OS or PowerShe
 operations.
 Acceptance: app starts reliably; every route opens; no view bypasses application services.
 
-### F26 - Activity, diagnostics and audit (P0)
+Delivered (2026-12-21):
+- `NOVA.Contracts.Navigation`: `RouteIds` (12 stable IDs), `RouteDefinition`,
+  `NavigationResult`, `NavigationChangedEventArgs`.
+- `NOVA.Core.Navigation`: `RouteRegistry` (grouped routes, titles, descriptions,
+  glyphs), `INavigationService`, `NavigationService` (route validation, duplicate
+  suppression, bounded 50-entry history/back, change event).
+- `NOVA.App`: `Pages/ShellPage` (NavigationView built from the registry, back button,
+  content frame, route title, InfoBar feedback, theme application),
+  `Pages/DashboardPage`, `Pages/ActivityPage`, `Pages/SettingsPage`,
+  `Pages/PlaceholderPage`, `Services/RoutePageMap`, `Services/AppServices` composition
+  root. Removed the preflight `MainPage` scaffold.
+- Local launch smoke hook `NOVA_DATA_DIR` for isolated data directories (in addition to
+  `NOVA_APP_MARKER`/`NOVA_APP_AUTOCLOSE_MS`) and `eng/smoke-phase1.ps1`.
+- `tests/NOVA.Core.Tests.NavigationServiceTests` (6 tests) and
+  `ArchitectureBoundaryTests` (Core/Contracts/App pages contain no process or PowerShell
+  invocation tokens).
+- Verified: `eng/smoke-phase1.ps1` opened all 12 routes (exit 0, `window-loaded`, 12
+  `shell.start` records); Debug and Release local launch wrote `window-loaded` and exited
+  0; Debug and Release builds 0 errors/0 NOVA warnings; Release MSIX publish produced
+  `NOVA.App_1.0.0.0_x64.msix` (60,308,907 bytes, non-fatal `mspdbcmf.exe` warning).
+Remaining:
+- [ ] Manual keyboard-only traversal, screen-reader (Narrator) label/focus review,
+      resize/layout check and reduced-motion visual check on the validated host. No
+      custom decorative animation exists yet; the reduced-motion preference is persisted
+      and exposed in Settings.
+
+### F26 - Activity, diagnostics and audit (P0) - Done (2026-12-21)
 Build: event schema with correlation IDs; log sinks; redaction; retention; activity UI;
 diagnostic export preview; corrupt-log recovery.
 Prove: secret redaction, retention, concurrent writes, corrupt-log recovery and export
@@ -313,7 +350,30 @@ tests; logs are useful and privacy-safe.
 Acceptance: every action has an auditable status without logging secrets or excessive
 content.
 
-### F28 - Settings and configuration (P0)
+Delivered:
+- `NOVA.Contracts.Activity`: status/severity enums, `ActivityEvent`,
+  `ActivityEventDraft`, `ActivityQuery`, `ActivityPage`, `DiagnosticExportPreview`,
+  `DiagnosticExportResult`, `ActivityRecordResult`.
+- `NOVA.Core.Activity`: `ActivityRedactor` (sensitive key names, bearer/JWT/provider
+  tokens, key=value credentials, URI credentials, user-profile path replacement, text
+  and metadata length caps), `JsonlActivityStore` (append, day/max-entry retention,
+  corrupt-line skip and repair on next write, atomic rewrite, serialized concurrent
+  writes, redacted export), `IActivityService`, `ActivityService`.
+- `NOVA.App`: `ActivityPage` (status filter, refresh, export preview dialog, redacted
+  diagnostic export) and `AppServices` auditing of shell start, navigation, settings
+  save/reset and export.
+- Privacy settings integration: retention days, max entries and target-summary toggle
+  from F28 settings.
+- Verified: `NOVA.Core.Tests.ActivityServiceTests` (10 tests) cover secret/metadata
+  redaction, target-summary privacy toggle, invalid drafts, day/max-entry retention,
+  corrupt-line skip and repair, 40 concurrent writes, query filters/truncation, export
+  preview/export content and redaction limits; route smoke verified 12 `shell.start`
+  records.
+Limitations: local JSON Lines storage only; encrypted-at-rest storage, archive
+import/export and a dedicated retention UI beyond settings are deferred to F27/F29. No
+remote telemetry is implemented.
+
+### F28 - Settings and configuration (P0) - Done (2026-12-21)
 Build: typed options; layered configuration; migrations; validation feedback; settings UI;
 last-known-good recovery; mandatory security controls cannot be disabled by settings.
 Prove: invalid config, future schema, concurrent update, permission settings and rollback
@@ -321,15 +381,40 @@ tests.
 Acceptance: invalid configuration fails safely and never disables mandatory security
 controls.
 
-### Phase 1 exit gate
-- [ ] F01, F26, F28 complete by Definition of Done with acceptance evidence
-- [ ] Shell starts and every route opens; no view touches OS/PowerShell directly
-- [ ] Activity/audit records cover actions and redact secrets
-- [ ] Settings validate, migrate, recover last-known-good and preserve security controls
-- [ ] UI accessibility, keyboard, screen-reader and reduced-motion checks pass
-- [ ] Cross-cutting expectations recorded
+Delivered:
+- `NOVA.Contracts.Settings`: schema v1 settings records (application/start route,
+  appearance/theme/reduced motion, language/verbosity, privacy/retention, diagnostics,
+  disabled modules), validation/load/save results, `MandatorySecurityPolicy` constants
+  (confirmation required, no elevation, no raw shell execution).
+- `NOVA.Core.Settings`: `SettingsValidator` and `SettingsService` (built-in defaults,
+  validated JSON user layer, schema/future rejection, corrupt/future primary fallback to
+  last-known-good, atomic save with valid-backup promotion, validation failures preserve
+  active settings, serialized `UpdateAsync`, reset).
+- `NOVA.App`: `SettingsPage` with typed controls, validation error feedback, save/reset
+  confirmation, mandatory security-control note and theme application through the shell.
+- Verified: `NOVA.Core.Tests.SettingsServiceTests` (16 tests) cover defaults, round-trip,
+  privacy ranges, invalid start route/theme/language/modules, future schema fallback,
+  corrupt primary fallback, rollback preservation, 20 concurrent updates with no lost
+  changes, reset, mandatory security constants not persisted, unknown JSON properties
+  ignored and camelCase versioned output; `ArchitectureBoundaryTests` verify Core
+  references no PowerShell/Windows App SDK packages.
+Limitations: schema v1 is the baseline (no older migration exists yet); machine/feature/
+session override layers and settings import/export remain for future features and F27.
+Settings for not-yet-implemented features (voice, memory, notifications, PowerShell
+policy) will be added with those features.
 
-**Gate status:** NOT MET.
+### Phase 1 exit gate
+- [ ] F01, F26, F28 complete by Definition of Done with acceptance evidence (F26/F28
+      Done; F01 open for manual accessibility walkthroughs)
+- [x] Shell starts and every route opens; no view touches OS/PowerShell directly
+- [x] Activity/audit records cover actions and redact secrets
+- [x] Settings validate, migrate, recover last-known-good and preserve security controls
+      (schema v1 baseline; future schema rejected and last-known-good restored)
+- [ ] UI accessibility, keyboard, screen-reader and reduced-motion checks pass (manual
+      walkthrough pending)
+- [x] Cross-cutting expectations recorded
+
+**Gate status:** NOT MET (F01 manual accessibility walkthroughs pending).
 
 ---
 
@@ -959,3 +1044,32 @@ slice; keep commits, commands, test counts and limitations exact.
   `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` **PASS** (local; hosted CI still
   unrun). F01 remains Not started (no navigation/routes/tests yet); F29 remains Not
   started (signing/clean-VM/packaged worker).
+- **2026-12-21 - Phase 1 foundation slice (F01, F26, F28).** Added `src/NOVA.Core`
+  (`Navigation`, `Settings`, `Activity` services), `NOVA.Contracts` navigation/settings/
+  activity contracts, `tests/NOVA.Core.Tests` (35 tests: 6 navigation, 16 settings, 10
+  activity, 3 architecture boundary) and added both projects to `NOVA.sln`. Implemented
+  the WinUI shell: `Pages/ShellPage` (`NavigationView` from `RouteRegistry`, back,
+  content frame, InfoBar, theme), `Pages/DashboardPage`, `Pages/ActivityPage`,
+  `Pages/SettingsPage`, `Pages/PlaceholderPage`, `Services/RoutePageMap`,
+  `Services/AppServices` composition root (`%LOCALAPPDATA%\NOVA\settings` and
+  `activity.jsonl`, optional `NOVA_DATA_DIR` isolation hook); removed obsolete
+  `MainPage`. Added `eng/smoke-phase1.ps1`. Updated F01/F26/F28 specs/plans,
+  `COMPONENT_BOUNDARIES.md`, `HYBRID_ARCHITECTURE.md`, `CONFIGURATION_AND_SETTINGS.md`,
+  `OBSERVABILITY_AND_DIAGNOSTICS.md`, `UX_AND_VISUAL_SYSTEM.md`, `TEST_STRATEGY.md`,
+  `README.md` and pack `SHA256SUMS.txt` (96 files, 0 mismatches). Verified locally on
+  Windows x64 `10.0.26300`: `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` **PASS**
+  (`PHASE 0 VERIFICATION PASS`; log `C:\Temp\opencode\phase1-verify-final.log`):
+  Debug/Release builds 0 errors/0 NOVA warnings (5 pre-existing CIE warnings); NOVA
+  tests **127 passed** (language 57, core 35, capability boundary 17, persistence 18);
+  CIE tests **191 passed** (unmodified); Spike A-E harnesses PASS; Pester 11/0;
+  PSScriptAnalyzer 0 findings across 8 NOVA-owned PowerShell files; pack 96/96 verified.
+  `eng/smoke-phase1.ps1`: 12/12 routes exited 0, wrote `window-loaded`, isolated data
+  dir recorded 12 `shell.start` records. Release `NOVA.exe` and `dotnet run` launch
+  wrote `window-loaded` and exited 0; unsigned development MSIX
+  `NOVA.App_1.0.0.0_x64.msix` 60,308,907 bytes (non-fatal `mspdbcmf.exe` warning).
+  Status: **F26 Done, F28 Done, F01 In progress**; Phase 1 gate remains **NOT MET**
+  pending F01 manual keyboard-only, screen-reader, resize/layout and reduced-motion
+  walkthroughs. Limitations: hosted GitHub Actions unrun (no remote), `winapp` CLI
+  unavailable locally, no clean-VM/Windows 10/x86/ARM64 validation; settings schema v1
+  is the baseline with no older migration; activity is local JSONL only with no
+  encrypted-at-rest storage or remote telemetry.

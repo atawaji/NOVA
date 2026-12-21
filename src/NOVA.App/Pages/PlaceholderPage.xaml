@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="NOVA.Pages.PlaceholderPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <ScrollViewer>
+        <StackPanel Padding="24" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock x:Name="TitleText" Style="{StaticResource NovaPageTitleStyle}" />
+                <TextBlock x:Name="DescriptionText" Style="{StaticResource NovaSecondaryTextStyle}" />
+            </StackPanel>
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Route available" />
+                    <TextBlock
+                        TextWrapping="Wrap"
+                        Text="This route is registered in the NOVA shell and opens reliably through the navigation service. Its dedicated feature workflow is scheduled for a later phase." />
+                    <TextBlock
+                        x:Name="RouteIdText"
+                        Style="{StaticResource NovaSecondaryTextStyle}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

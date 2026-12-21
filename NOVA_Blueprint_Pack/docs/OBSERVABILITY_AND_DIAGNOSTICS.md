@@ -5,3 +5,7 @@ Use structured logs with levels, correlation IDs and module identity. The activi
 Every execution record includes capability ID/version, start/end time, duration, risk tier, permission decision, confirmation reference, sanitized target summary, status and verification result. Keep separate operational logs and conversation content. Provide retention settings and exportable diagnostic bundles with preview/redaction.
 
 Diagnostics must not execute repair commands automatically. Recommendations can be offered; changes require their own capability and authorization. Health checks should be read-only by default.
+
+## Phase 1 implementation (2026-12-21)
+`NOVA.Core.Activity.ActivityService` writes privacy-minimized JSON Lines records to `%LOCALAPPDATA%\NOVA\activity.jsonl` with correlation IDs, UTC timestamps, status/severity, actor, optional capability/target/duration and redacted metadata. `ActivityRedactor` removes secret-looking keys and token/credential patterns, replaces user-profile paths and caps text/metadata length before persistence. Retention by days and maximum entries is enforced on write; corrupt lines are skipped and repaired on the next write; concurrent writes are serialized. The Activity UI provides status filtering, refresh, export preview and redacted export. Shell start, navigation, settings save/reset and export are audited. Encrypted-at-rest storage, remote telemetry and archive import/export are not part of Phase 1.
+

@@ -1,7 +1,7 @@
 # Implementation Plan — F01: Desktop Shell and Navigation
 
 Priority: P0
-Status: Not started
+Status: In progress (implementation complete; manual accessibility walkthrough pending)
 Specification: `docs/features/F01_desktop_shell_and_navigation.md`
 
 ## Scope
@@ -23,3 +23,21 @@ App starts reliably; every route opens; no view directly invokes OS or PowerShel
 
 ## Exit evidence
 Attach build/test output, supported OS/runtime details, screenshots or logs where useful, security review notes, and known limitations. Do not mark complete without evidence.
+
+## Implementation status (2026-12-21)
+Delivered:
+- `src/NOVA.Contracts/Navigation/NavigationContracts.cs`: stable IDs for all 12 routes, route metadata, navigation result and change event contracts.
+- `src/NOVA.Core/Navigation/`: `RouteRegistry` with grouped routes and glyphs, `INavigationService`, and `NavigationService` with validation, bounded history/back and change notifications.
+- `src/NOVA.App/`: `Pages/ShellPage` (`NavigationView` built from the registry, back navigation, content frame, route title, error InfoBar and theme application), `Pages/DashboardPage`, `Pages/ActivityPage`, `Pages/SettingsPage`, `Pages/PlaceholderPage`, `Services/RoutePageMap` and `Services/AppServices` composition root. The old scaffold `MainPage` was removed.
+- Local launch hooks `NOVA_APP_MARKER`, `NOVA_APP_AUTOCLOSE_MS` and optional isolated `NOVA_DATA_DIR`; `eng/smoke-phase1.ps1` opens every route with an isolated data directory.
+
+Evidence:
+- `dotnet build NOVA.sln` Debug/Release: 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings).
+- `NOVA.Core.Tests.NavigationServiceTests`: 6 tests covering all 12 routes, unknown/empty rejection, duplicate suppression, bounded history and back navigation.
+- `eng/smoke-phase1.ps1`: 12/12 routes exited 0, wrote `window-loaded`, and produced 12 `shell.start` activity records.
+- `ArchitectureBoundaryTests`: Core/Contracts and App/Pages contain no process/PowerShell invocation tokens; App pages call `AppServices` only.
+- Local Release executable and `dotnet run` launch both wrote `window-loaded` and exited 0.
+
+Remaining:
+- Manual keyboard-only traversal, screen-reader label/focus review, resize/layout check and reduced-motion visual check on the validated host. No custom decorative animation exists yet; the reduced-motion preference is persisted and exposed.
+

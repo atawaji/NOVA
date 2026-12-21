@@ -1,0 +1,89 @@
+using Xunit;
+
+namespace NOVA.Core.Tests;
+
+public sealed class ArchitectureBoundaryTests
+{
+    private static readonly string[] ForbiddenTokens =
+    [
+        "System.Diagnostics.Process",
+        "ProcessStartInfo",
+        "Process.Start",
+        "System.Management.Automation",
+        "PowerShell.Create",
+        "RunspaceFactory"
+    ];
+
+    [Fact]
+    public void CoreAndContractsDoNotReferenceProcessOrPowerShellApis()
+    {
+        var root = FindRepositoryRoot();
+        var sourceFiles = new[]
+            {
+                Path.Combine(root, "src", "NOVA.Core"),
+                Path.Combine(root, "src", "NOVA.Contracts")
+            }
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(sourceFiles);
+        foreach (var file in sourceFiles)
+        {
+            var text = File.ReadAllText(file);
+            foreach (var token in ForbiddenTokens)
+            {
+                Assert.DoesNotContain(token, text, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
+
+    [Fact]
+    public void AppViewsDoNotInvokeProcessOrPowerShellApis()
+    {
+        var root = FindRepositoryRoot();
+        var pageDirectory = Path.Combine(root, "src", "NOVA.App", "Pages");
+        var sourceFiles = Directory.EnumerateFiles(pageDirectory, "*.cs", SearchOption.AllDirectories)
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(sourceFiles);
+        foreach (var file in sourceFiles)
+        {
+            var text = File.ReadAllText(file);
+            foreach (var token in ForbiddenTokens)
+            {
+                Assert.DoesNotContain(token, text, StringComparison.OrdinalIgnoreCase);
+            }
+        }
+    }
+
+    [Fact]
+    public void CoreProjectDoesNotReferencePowerShellOrProcessPackages()
+    {
+        var root = FindRepositoryRoot();
+        var project = File.ReadAllText(Path.Combine(root, "src", "NOVA.Core", "NOVA.Core.csproj"));
+
+        Assert.DoesNotContain("PowerShell", project, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("System.Diagnostics.Process", project, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("Microsoft.WindowsAppSDK", project, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static string FindRepositoryRoot()
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directory is not null)
+        {
+            if (File.Exists(Path.Combine(directory.FullName, "NOVA.sln")))
+            {
+                return directory.FullName;
+            }
+
+            directory = directory.Parent;
+        }
+
+        throw new InvalidOperationException("Could not locate the repository root.");
+    }
+}

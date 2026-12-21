@@ -25,8 +25,7 @@
         </TitleBar>
 
         <!--
-            The Frame hosts pages for the application content. Phase 1/F01 adds the
-            navigation service and route registry here.
+            The Frame hosts the Phase 1 shell (navigation, dashboard, activity and settings).
         -->
         <Frame x:Name="RootFrame" Grid.Row="1" />
     </Grid>

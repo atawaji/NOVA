@@ -1,4 +1,5 @@
 ﻿using Microsoft.UI.Xaml;
+using NOVA.Services;
 
 namespace NOVA;
 
@@ -23,6 +24,7 @@ public partial class App : Application
     /// <param name="args">Details about the launch request and process.</param>
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        AppServices.Initialize();
         _window = new MainWindow();
         _window.Activate();
     }

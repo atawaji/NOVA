@@ -15,14 +15,16 @@ Phase 0 delivered the CIE baseline audit, the first F03 language contracts/adapt
 Spikes A-E, WinUI 3 build/launch/MSIX evidence, the SQLite persistence baseline and the
 CI verification pipeline.
 
-A preflight WinUI 3 desktop shell scaffold now lives at `src/NOVA.App/` and is part of
-`NOVA.sln`, the local verification pipeline and CI. It builds, launches locally and
-publishes an unsigned development MSIX, but it is **only a shell scaffold**: there is
-still **no production feature** (no navigation/routes, PowerShell automation host,
-settings or activity services). F03 remains In progress (UI/CLI exposure, a deterministic
-live disambiguation case and timeout/telemetry/privacy hardening remain); F01, F26, F28
-and every other feature are Not started. The code under `spikes/` is validation code
-only.
+**Phase 1 (application foundation) is in progress as of 2026-12-21.** The WinUI 3 shell
+at `src/NOVA.App/` now hosts all 12 routes through the core navigation service, with real
+Dashboard, Activity and Settings pages and accessible placeholders for later features.
+`src/NOVA.Core/` provides validated, versioned settings with last-known-good recovery and
+mandatory security-policy constants (F28 Done) and privacy-minimized JSON Lines activity
+with secret redaction, retention, corrupt-line recovery, export preview/export and an
+Activity UI (F26 Done). F01 is In progress only for manual keyboard-only, screen-reader,
+resize/layout and reduced-motion walkthroughs. F03 remains In progress (UI/CLI exposure,
+a deterministic live disambiguation case and timeout/telemetry/privacy hardening remain);
+all other features are Not started. The code under `spikes/` is validation code only.
 
 Key Phase 0 limitations (details in the ADRs and baseline report):
 
@@ -45,9 +47,11 @@ Key Phase 0 limitations (details in the ADRs and baseline report):
 | `PROGRESS.md` | Living build tracker: phase milestones, feature status, gates, debugging milestones and evidence log. |
 | `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans, ADRs and Phase 0 reports). Start at its `README.md`. |
 | `CIE/` | Vendored Custom Intent Engine - deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
-| `src/NOVA.App/` | WinUI 3 desktop shell preflight scaffold (`net10.0-windows10.0.19041.0`, x64, unpackaged self-contained Windows App SDK; MSIX publish profile via CLI). |
-| `src/NOVA.Contracts/` | Shared contracts; `Language/` holds `ILanguageService`, `InterpretationEnvelope` and friends. References no engine assembly. |
+| `src/NOVA.App/` | WinUI 3 desktop shell (`net10.0-windows10.0.19041.0`, x64, unpackaged self-contained Windows App SDK; MSIX publish profile via CLI): shell navigation, Dashboard/Activity/Settings pages, placeholders, `AppServices` composition root. |
+| `src/NOVA.Contracts/` | Shared contracts: `Language/` (`ILanguageService`, `InterpretationEnvelope`), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
+| `src/NOVA.Core/` | Application services (`net10.0`): route registry/navigation, validated settings with last-known-good recovery, privacy-minimized activity/audit with redaction, retention and export. |
 | `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` (`CieLanguageService`, `InterpretationMapper`). |
+| `tests/NOVA.Core.Tests/` | Navigation, settings, activity and architecture-boundary tests (35). |
 | `tests/NOVA.Language.Tests/` | Contract, integration, failure, concurrency and architecture tests (57). |
 | `spikes/NOVA.Spike.PowerShell/` | Spike A: in-process SDK vs out-of-process worker protocol prototype, worker script and allowlisted module. |
 | `spikes/NOVA.Spike.WinUI/` | Spike B: minimal WinUI 3 app for Release build, local launch and MSIX publish validation. |
@@ -57,7 +61,7 @@ Key Phase 0 limitations (details in the ADRs and baseline report):
 | `tests/NOVA.Spike.CapabilityBoundary.Tests/` | 17 xUnit tests for the capability boundary prototype. |
 | `tests/NOVA.Spike.Persistence.Tests/` | 18 xUnit tests for the persistence prototype. |
 | `tests/PowerShell/` | Pester tests for the Spike A module (11 tests). |
-| `eng/` | Verification scripts: `verify-pack.ps1`, `check-powershell.ps1`, `verify-phase0.ps1`. |
+| `eng/` | Verification scripts: `verify-pack.ps1`, `check-powershell.ps1`, `verify-phase0.ps1`, `smoke-phase1.ps1`. |
 | `.github/workflows/ci.yml` | CI definition mirroring the local Phase 0 verification pipeline. |
 | `_LEGACY/` | Legacy batch scripts (`Bot.bat`, `Bot2.bat`), audited statically (never executed); see `NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`. |
 
@@ -74,17 +78,21 @@ PSScriptAnalyzer `1.25.0`, and the Spike A target uses PowerShell `7.6.11`.
 
 ```powershell
 dotnet build NOVA.sln
-dotnet test  NOVA.sln            # NOVA tests (net10.0), 92 at time of writing
+dotnet test  NOVA.sln            # NOVA tests (net10.0), 127 at time of writing
 
 dotnet test  CIE/CIE.sln         # CIE suite (net8.0), 191 tests; CIE's global.json selects SDK 8
 
-# Run the WinUI shell scaffold locally (unpackaged, self-contained)
+# Run the WinUI shell locally (unpackaged, self-contained)
 dotnet run --project src\NOVA.App\NOVA.App.csproj -c Debug
 
-# Optional launch smoke test hooks
+# Optional launch smoke test hooks (NOVA_DATA_DIR isolates smoke data)
 $env:NOVA_APP_MARKER = 'C:\Temp\opencode\nova-marker.txt'
 $env:NOVA_APP_AUTOCLOSE_MS = '1200'
+$env:NOVA_DATA_DIR = 'C:\Temp\opencode\nova-smoke-data'
 dotnet run --project src\NOVA.App\NOVA.App.csproj -c Debug --no-build
+
+# Local Phase 1 smoke: launch every route with an isolated data directory
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
 
 # Publish the unsigned development MSIX
 dotnet publish src\NOVA.App\NOVA.App.csproj -c Release -r win-x64 `

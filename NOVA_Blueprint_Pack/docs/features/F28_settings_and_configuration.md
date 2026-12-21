@@ -17,3 +17,7 @@ See `plans/MASTER_IMPLEMENTATION_ROADMAP.md` and the feature-specific plan.
 
 ## Acceptance criteria
 Invalid configuration fails safely and never disables mandatory security controls.
+
+## Implementation status (2026-12-21)
+Done: versioned validated settings service with defaults, last-known-good recovery, atomic save, rollback preservation, serialized updates, reset, mandatory security policy constants and typed Settings UI. See the implementation plan for tests and deferred layers/import-export.
+
