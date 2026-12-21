@@ -3,3 +3,5 @@
 *.sh text eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
+# Blueprint pack hashes are verified over exact file bytes; keep LF everywhere
+NOVA_Blueprint_Pack/** text eol=lf
