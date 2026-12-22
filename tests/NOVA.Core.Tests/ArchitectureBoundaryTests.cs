@@ -110,6 +110,32 @@ public sealed class ArchitectureBoundaryTests
     }
 
     [Fact]
+    public void ConversationAndCapabilityServiceLayersDoNotReferenceExecutionNamespaces()
+    {
+        var root = FindRepositoryRoot();
+        var directories = new[]
+            {
+                Path.Combine(root, "src", "NOVA.Core", "Conversation"),
+                Path.Combine(root, "src", "NOVA.Core", "Capabilities"),
+                Path.Combine(root, "src", "NOVA.Contracts", "Conversation"),
+                Path.Combine(root, "src", "NOVA.Contracts", "Capabilities")
+            };
+        var sourceFiles = directories
+            .SelectMany(directory => Directory.EnumerateFiles(directory, "*.cs", SearchOption.AllDirectories))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(path => !path.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .ToArray();
+
+        Assert.NotEmpty(sourceFiles);
+        foreach (var file in sourceFiles)
+        {
+            var text = File.ReadAllText(file);
+            Assert.DoesNotContain("NOVA.Contracts.Execution", text, StringComparison.Ordinal);
+            Assert.DoesNotContain("NOVA.Core.Execution", text, StringComparison.Ordinal);
+        }
+    }
+
+    [Fact]
     public void Capability_contracts_expose_no_execution_members()
     {
         var contractTypes = typeof(NOVA.Contracts.Capabilities.CapabilityDescriptor).Assembly.GetTypes()

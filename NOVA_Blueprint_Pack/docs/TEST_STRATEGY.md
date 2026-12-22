@@ -208,3 +208,31 @@ Results:
 
 F05 coverage includes built-in metadata resolution, unknown IDs and version mismatches, disabled entries, platform/min-version/architecture compatibility with injected environments, dependency availability propagation, unknown dependency rejection, dependency cycle rejection, duplicate IDs within/across manifests and against built-ins, schema/enum/unknown-field/malformed JSON rejection, oversize and invalid UTF-8 files, path traversal IDs and implementation references, non-read-only risk confirmation requirement, enabled `Restricted` rejection, invalid typed field bounds, reload atomicity and deletion, invalid manifest directory handling, privacy-minimized activity with no raw manifest content, activity failure isolation, concurrent resolve/reload, cancellation preserving prior snapshot and capability-contract no-execution-member architecture guards. Test safety uses temporary directories and fake activity services; no real capability was executed. Limitations: metadata/registry only (F06 execution and F07 authorization/confirmation are next); manifests unsigned; UI walkthrough is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
 
+## F06 test baseline (2026-12-23)
+Environment: same validated Windows x64 build `10.0.26300` host.
+
+Commands (from repository root):
+
+```powershell
+dotnet build NOVA.sln -c Debug
+dotnet build NOVA.sln -c Release
+dotnet test NOVA.sln -c Release --no-build
+dotnet test CIE/CIE.sln
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
+winapp ui inspect -a <pid> --depth 10
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>\pwsh.exe
+```
+
+Results:
+
+| Layer | Result |
+|---|---|
+| `dotnet build NOVA.sln` Debug/Release | 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings) |
+| `dotnet test NOVA.sln -c Release` | **245 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 77, `NOVA.Core.Tests` 133 (6 navigation, 16 settings, 10 activity, 7 architecture boundary, 16 language coordinator, 15 conversation, 15 vocabulary learning, 20 capability registry, 28 plan pipeline), `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
+| `eng/smoke-phase1.ps1` | 12/12 routes exited 0, wrote `window-loaded`, isolated data dir contained 12 `shell.start` records |
+| `winapp ui` F06 Console walkthrough | Assistant proposal inspected on Console; preflight passed with plan hash/risk/confirmation; execution gate denied by default (`authorization_policy_unavailable`, 0 attempted steps); activity recorded privacy-minimized plan events |
+| Pester / PSScriptAnalyzer / pack | 11 passed / 0 failed; 0 findings across 8 PowerShell files; 96/96 pack hashes verified |
+
+F06 coverage includes stable dependency ordering, canonical hash stability across parameter ordering and change with values, schema/step/identifier/parameter/capability/dependency validation without echoing raw values, language and conversation action-card mapping, authorized ordered execution with verification/progress/privacy-safe audit, deny-by-default before implementation lookup, fail-closed authorizer exceptions/null decisions, tampered-plan and capability-definition-change rejection, missing-implementation gating, partial failure, retry safety and idempotency, idempotent timeout vs non-idempotent unknown-outcome timeout, pre-cancellation and cancellation during authorization/idempotent/non-idempotent steps, unknown outcome and exception redaction, verifier rejection paths (undeclared/wrong-type/missing/throwing), verification failure after success, activity/progress failure isolation, concurrent executions and an architecture guard that conversation/capability layers do not reference execution namespaces. Test safety uses fake implementations/authorizers, temporary or in-memory activity and isolated data; no real OS capability was executed. Limitations: production authorizer denies all plans and no implementations are bound (F07/F08/F09); no automatic retries; UI walkthrough is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
+

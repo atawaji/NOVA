@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="NOVA.Pages.ConsolePage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <ScrollViewer
+        HorizontalScrollMode="Disabled"
+        HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Padding="24" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource NovaPageTitleStyle}" Text="Console" />
+                <TextBlock
+                    Style="{StaticResource NovaSecondaryTextStyle}"
+                    Text="Inspect the latest Assistant proposal and validate it against the capability registry before any approval or execution. Preflight only validates declarative plans; nothing on this page is approved or executed automatically." />
+                <TextBlock
+                    x:Name="SummaryText"
+                    Margin="0,4,0,0"
+                    Text="Loading the latest proposal..."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button
+                    x:Name="PreflightButton"
+                    AutomationProperties.Name="Recheck plan preflight"
+                    Click="OnPreflightClick"
+                    Content="Recheck preflight"
+                    IsEnabled="False" />
+                <Button
+                    x:Name="GateButton"
+                    AutomationProperties.Name="Check execution gate"
+                    Click="OnGateClick"
+                    Content="Check execution gate"
+                    IsEnabled="False" />
+            </StackPanel>
+
+            <InfoBar
+                x:Name="ConsoleInfoBar"
+                IsClosable="True"
+                IsOpen="False" />
+
+            <StackPanel x:Name="ConsolePanel" Spacing="12" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

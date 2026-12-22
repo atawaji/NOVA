@@ -1,5 +1,6 @@
 using NOVA.Contracts.Activity;
 using NOVA.Contracts.Capabilities;
+using NOVA.Contracts.Execution;
 using NOVA.Contracts.Language;
 using NOVA.Contracts.Learning;
 using NOVA.Contracts.Navigation;
@@ -7,6 +8,7 @@ using NOVA.Contracts.Settings;
 using NOVA.Core.Activity;
 using NOVA.Core.Capabilities;
 using NOVA.Core.Conversation;
+using NOVA.Core.Execution;
 using NOVA.Core.Language;
 using NOVA.Core.Learning;
 using NOVA.Core.Navigation;
@@ -47,6 +49,12 @@ public static class AppServices
 
     /// <summary>Outcome of the most recent capability manifest load.</summary>
     public static CapabilityRegistryLoadResult CapabilitiesLoadResult { get; private set; } = null!;
+
+    /// <summary>
+    /// Plan validation and authorized-execution service. Production composition uses the
+    /// deny-by-default authorizer and no bound capability implementations until F07/F08/F09.
+    /// </summary>
+    public static PlanPipelineService Plans { get; private set; } = null!;
 
     /// <summary>Outcome of the initial vocabulary learning database load.</summary>
     public static VocabularyPersistenceResult VocabularyLoadResult { get; private set; } = null!;
@@ -137,6 +145,11 @@ public static class AppServices
             languageAdapter,
             Activity);
         Conversation = new ConversationService(Language);
+        Plans = new PlanPipelineService(
+            Capabilities,
+            authorizer: new DenyAllPlanAuthorizer(),
+            implementations: new CapabilityImplementationRegistry(),
+            activity: Activity);
         Vocabulary = new VocabularyLearningService(
             languageAdapter,
             Activity,
