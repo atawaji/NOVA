@@ -114,6 +114,8 @@ public sealed class InterpretationFlowTests
         var invalid = service.Interpret(session, "loud");
         Assert.Equal(LanguageOutcome.NeedsClarification, invalid.Outcome);
         Assert.Null(invalid.ProposedPlan);
+        Assert.True(session.HasPendingQuestion);
+        Assert.Equal("level", Assert.IsType<DialoguePrompt>(invalid.Prompt).SlotName);
 
         var valid = service.Interpret(session, "075");
         Assert.Equal(LanguageOutcome.ReadyForPlanning, valid.Outcome);
@@ -260,6 +262,66 @@ public sealed class InterpretationFlowTests
         session.Cancel();
 
         Assert.False(session.HasPendingQuestion);
+    }
+
+    [Fact]
+    public void Cancel_clears_pending_context_and_session_is_reusable_for_a_fresh_request()
+    {
+        var service = NewService();
+        var session = service.CreateSession();
+        var asking = service.Interpret(session, "open an application");
+        Assert.True(session.HasPendingQuestion);
+
+        session.Cancel();
+
+        Assert.False(session.HasPendingQuestion);
+        var fresh = service.Interpret(session, "notepad");
+        Assert.NotEqual(LanguageOutcome.ReadyForPlanning, fresh.Outcome);
+        Assert.Null(fresh.ProposedPlan);
+
+        session.Reset();
+        var planned = service.Interpret(session, "find report.txt");
+        Assert.Equal(LanguageOutcome.ReadyForPlanning, planned.Outcome);
+        Assert.Equal("file.search", planned.IntentId);
+        Assert.Equal(session.Id, planned.SessionId);
+        Assert.False(planned.IsFollowUp);
+        Assert.Equal("report.txt", Assert.IsType<PlanProposal>(planned.ProposedPlan).Steps[0].Parameters["file"]);
+        Assert.NotEqual(asking.SessionId, string.Empty);
+    }
+
+    [Fact]
+    public void Question_abandons_a_pending_clarification_instead_of_answering_it()
+    {
+        var service = NewService();
+        var session = service.CreateSession();
+        Assert.Equal(LanguageOutcome.NeedsClarification, service.Interpret(session, "open an application").Outcome);
+        Assert.True(session.HasPendingQuestion);
+
+        var question = service.Interpret(session, "can you open notepad?");
+
+        Assert.NotEqual(LanguageOutcome.ReadyForPlanning, question.Outcome);
+        Assert.Null(question.ProposedPlan);
+        Assert.False(session.HasPendingQuestion);
+    }
+
+    [Fact]
+    public void Topic_change_abandons_pending_clarification_and_clears_stale_slots()
+    {
+        var service = NewService();
+        var session = service.CreateSession();
+        var asking = service.Interpret(session, "open an application");
+        Assert.Equal(LanguageOutcome.NeedsClarification, asking.Outcome);
+        Assert.True(session.HasPendingQuestion);
+
+        var topicChange = service.Interpret(session, "find report.txt");
+
+        Assert.Equal(LanguageOutcome.ReadyForPlanning, topicChange.Outcome);
+        Assert.Equal("file.search", topicChange.IntentId);
+        Assert.False(topicChange.IsFollowUp);
+        Assert.False(session.HasPendingQuestion);
+        var step = Assert.Single(Assert.IsType<PlanProposal>(topicChange.ProposedPlan).Steps);
+        Assert.Equal("file.search", step.CapabilityId);
+        Assert.Equal("report.txt", step.Parameters["file"]);
     }
 
     [Fact]

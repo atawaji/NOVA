@@ -18,6 +18,9 @@ Keyboard navigation, visible focus, screen-reader labels, scalable text, high-co
 ## Phase 1 implementation (2026-12-21)
 The shell uses standard WinUI `NavigationView` groups for all 12 routes, `ScrollViewer` content pages, visible InfoBar feedback, theme selection (system/light/dark), automation names on interactive controls and a persisted reduced-motion preference. No custom decorative animation is present yet. A `winapp ui` UI Automation walkthrough on the validated host verified keyboard Tab/arrow/Enter traversal and activation for all 12 routes, Back navigation, accessible names for navigation/controls/cards/export dialog, responsive compact pane and keyboard pane toggle at 900x600 and 520x500, and reduced-motion toggle persistence. A human Narrator session remains recommended when future visual changes land.
 
+## F04 dialogue/context presentation (2026-12-22)
+`AssistantPage` distinguishes clarification/disambiguation prompts, typed-slot validation errors and declarative proposals labeled NOT executed using visible text plus polite live-region updates (outcome, prompt and session status). Accessible controls provide `Interpret request`, `Interpret text as an explicit correction`, `Abandon pending clarification` (enabled only while a pending question exists and a request is not busy), and `Reset conversation session`. Status copy explains idle context expiry, abandoned clarification, expired/reset context and safe failure states without relying on colour alone. UI Automation verified the clarify, abandon, fresh-request, invalid-slot validation, valid retry, correction and reset flows.
+
 
 ## Assistant personality
 Allow user-selected tone and concise/verbose modes. Simulated affect may influence phrasing and visual indicators but cannot claim consciousness, emotional injury or dependence. Never guilt or pressure the user to continue interacting.

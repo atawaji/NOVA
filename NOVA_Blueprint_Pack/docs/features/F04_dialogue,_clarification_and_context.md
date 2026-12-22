@@ -17,3 +17,9 @@ See `plans/MASTER_IMPLEMENTATION_ROADMAP.md` and the feature-specific plan.
 
 ## Acceptance criteria
 Ambiguous or incomplete requests never execute; clarification resumes the correct session.
+
+## Implementation status (2026-12-22) - Done
+- Contracts: `NOVA.Contracts.Language` adds typed `LanguageSessionActionResult`/`LanguageSessionActionStatus` and extends `LanguageInteractionResult` with `SessionExpired` and `IsCorrection`; contracts expose no execution-named members.
+- Application coordination: `NOVA.Core.Language.LanguageInterpretationService` owns the active session, adds idle context expiry (default 5 minutes via `TimeProvider`), explicit pending-clarification abandon that keeps the session usable, and explicit correction that discards pending/clarified context before fresh interpretation. Timeout/cancellation/failure still recycle the session; correction and expiry are audited without raw input.
+- Presentation: `AssistantPage` presents clarification/disambiguation prompts, typed-slot validation feedback, expiry/reset/cancel states, accessible Correct request, Abandon clarification and Reset session controls, and continues to label declarative proposals NOT executed.
+- Tests/evidence: dialogue flow coverage for missing/invalid slots, ambiguity, negation, question-vs-command, session isolation, abandon/topic change, context expiry, explicit correction and recovery; UI Automation verified clarify, abandon, fresh follow-up, invalid-slot re-ask, correction and reset. CIE remains unmodified.

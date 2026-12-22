@@ -41,3 +41,8 @@ Use project references, architecture tests, module manifest checks, static scrip
 - `NOVA.App` is the composition root: `AppServices` constructs `CieLanguageService.CreateDefault()` behind `LanguageInterpretationService`, and `AssistantPage` calls only that application service. Views never touch CIE or execute proposals; proposals are display-only and labeled unverified/not executed.
 - Architecture tests enforce: contracts do not reference CIE; the language adapter references no process/PowerShell/CLI assembly; language contracts expose no execution-named members; Core/Contracts/App pages contain no process/PowerShell API usage; Core does not reference Language/CIE.
 
+## F04 implementation mapping (2026-12-22)
+- `NOVA.Contracts.Language` adds typed session-control and correction/expiry result metadata only; no execution members or OS assemblies.
+- `NOVA.Core.Language.LanguageInterpretationService` remains the sole owner of the active conversation session, adding idle-context expiry, explicit abandon that preserves session usability and explicit correction that clears pending context before fresh interpretation. Durable vocabulary learning stays out of Core/F04 and is deferred to F17.
+- `NOVA.App/Pages/AssistantPage` renders clarification prompts, validation errors, expiry/reset/abandon states and explicit correction controls through `AppServices.Language` only; proposals remain display-only and labeled NOT executed. CIE remains unmodified and is never referenced outside `NOVA.Language`.
+

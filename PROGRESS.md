@@ -59,16 +59,16 @@ Source blueprint references:
 ## Current snapshot
 
 - **As of:** 2026-12-22
-- **Last commit:** `8c1c28a` (F01 accessibility walkthrough and canonical settings JSON),
-  pushed to `origin/main`; hosted GitHub Actions run `50841600361` for `8c1c28a`
-  completed successfully. The F03 completion slice is in the working tree pending its own
-  commit and hosted run.
+- **Last commit:** `3df382e` (F03 CIE language integration completion) is committed
+  locally and awaiting push/hosted CI; hosted GitHub Actions run `50841600361` for
+  `8c1c28a` completed successfully. The F04 completion slice is in the working tree
+  pending its own commit and hosted run.
 - **Overall build status:** Phase 1 complete and gate **MET** (2026-12-21) with
   limitations. The shell starts reliably, all 12 routes open, F01 (desktop shell and
-  navigation), F03 (CIE language engine integration), F26 (activity/diagnostics/audit)
-  and F28 (settings/configuration) are Done. Phase 2 is in progress with F03 Done and
-  F02/F04/F17 not started. No PowerShell automation host or Windows capability adapter
-  exists yet.
+  navigation), F03 (CIE language engine integration), F04 (dialogue, clarification and
+  context), F26 (activity/diagnostics/audit) and F28 (settings/configuration) are Done.
+  Phase 2 is in progress with F03/F04 Done and F02/F17 not started. No PowerShell
+  automation host or Windows capability adapter exists yet.
 - **Phase 0:** Complete - gate met with recorded limitations. Baseline import, CIE audit,
   `net10.0` target decision, legacy static audit, Spikes A-E, WinUI/MSIX proof, SQLite
   baseline, CI workflow/local pipeline, baseline report and review are recorded.
@@ -79,24 +79,24 @@ Source blueprint references:
   Windows x64 build `10.0.26300`; packaged worker launch, signing and clean-VM validation
   remain F29. Preflight repair of `fce56bd` moved the broken root WinUI template into
   `src/NOVA.App` and re-verified build/launch/MSIX (see evidence log).
-- **Phases 1-9:** Phase 1 complete (F01/F26/F28 Done); Phase 2 in progress (F03 Done;
-  F02/F04/F17 not started); all other feature work is not started.
+- **Phases 1-9:** Phase 1 complete (F01/F26/F28 Done); Phase 2 in progress (F03/F04 Done;
+  F02/F17 not started); all other feature work is not started.
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
-**Verified baseline (2026-12-21, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
+**Verified baseline (2026-12-22, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
 target PowerShell 7.6.11):**
 
 | Check | Result |
 |---|---|
-| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F03 completion slice; hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully |
+| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F04 completion slice; hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e` and F04 commit pending push) |
 | `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; only 5 pre-existing CIE warnings in full builds |
 | `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
-| `dotnet test NOVA.sln -c Release` | **141 passed, 0 failed** (`net10.0`): language 61, core 45 (navigation 6, settings 16, activity 10, architecture 4, language coordinator 9), capability boundary 17, persistence 18 |
+| `dotnet test NOVA.sln -c Release` | **151 passed, 0 failed** (`net10.0`): language 64, core 52 (navigation 6, settings 16, activity 10, architecture 4, language coordinator 16), capability boundary 17, persistence 18 |
 | `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
 | `src/NOVA.App` route smoke (`eng/smoke-phase1.ps1`) | **12/12 routes** exited 0, wrote `window-loaded`, isolated data dir recorded 12 `shell.start` events |
-| `src/NOVA.App` Assistant UI Automation check (`winapp ui`) | `open notepad` -> `ReadyForPlanning` proposal labeled NOT executed; `open an application` -> `NeedsClarification`/`AskForSlot`; follow-up `notepad` resolved in session; Reset cleared session |
-| `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned 60,308,907-byte `NOVA.App_1.0.0.0_x64.msix` (non-fatal `mspdbcmf.exe` warning) |
+| `src/NOVA.App` Assistant UI Automation check (`winapp ui`) | F03 preview + F04 dialogue verified: ready proposal labeled NOT executed; clarification -> `AskForSlot`; follow-up resolved in same session; abandon discarded pending question with session still usable; invalid slot re-asked with validation message and valid retry planned; explicit correction discarded pending context and interpreted fresh; Reset cleared session |
+| `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning) |
 | Pester `tests/PowerShell` | **11 passed, 0 failed** (Pester 6.3.0) |
 | `eng/check-powershell.ps1` | **0 findings** across 8 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
 | `NOVA_Blueprint_Pack/SHA256SUMS.txt` | **96 files** indexed/hashed, 0 mismatches (`eng/verify-pack.ps1`) |
@@ -143,7 +143,7 @@ target PowerShell 7.6.11):**
   export preview dialog, reduced-motion toggle persisted) and settings JSON no longer
   emits duplicate derived sections. F01, F26 and F28 Done; Phase 1 gate MET with recorded
   limitations.
-- F03 completion slice (2026-12-21, working tree based on `8c1c28a`) - added
+- F03 completion slice (`3df382e`, 2026-12-21) - added
   `LanguageInteractionResult` contracts, `NOVA.Core.Language.LanguageInterpretationService`
   (serialized requests, bounded timeout, cancellation, session recycling/recovery,
   privacy-minimized `language` activity), `CieLanguageService.CreateDefault()`,
@@ -153,6 +153,16 @@ target PowerShell 7.6.11):**
   ready/clarification/follow-up/reset; updated F03 plan/spec, CIE integration,
   boundaries, observability, test strategy, README and pack hashes. F03 **Done**;
   Phase 2 gate remains NOT MET (F02/F04/F17 not started).
+- F04 completion slice (2026-12-22, working tree based on `3df382e`) - added typed
+  session-action/expiry/correction contracts, idle context expiry (`TimeProvider`,
+  default 5 min), `AbandonPendingAsync` keeping the session usable, explicit correction
+  clearing pending context before fresh interpretation, private audit events
+  (`language.session.expired`, `language.session.abandon`, `language.correct`),
+  validation-aware/accessible Assistant controls (`Correct request`,
+  `Abandon clarification`, expiry status), 3 adapter dialogue tests, 7 coordinator
+  tests, and updated F04 plan/spec, boundaries, observability, UX, test strategy,
+  hybrid architecture, README and pack hashes. F04 **Done**; Phase 2 gate remains
+  NOT MET (F02/F17 not started).
 
 **Open decisions (from `docs/DECISION_REGISTER.md`)**
 1. ~~WinUI 3 / Windows App SDK support matrix~~ - **Resolved** by ADR-0001 + ADR-0003:
@@ -179,8 +189,10 @@ target PowerShell 7.6.11):**
 before Phase 0 and Phase 2 gates passed. It was bounded to contracts, mapper, adapter and
 tests; it did not pass the Phase 2 gate. F03 was completed in Phase 2 on 2026-12-21 with
 application coordination, Assistant UI exposure, deterministic disambiguation tests and
-hardening evidence. F02, F04 and F17 remain not started, so the Phase 2 gate is still
-NOT MET and no later phase is claimed.
+hardening evidence. F04 was completed in Phase 2 on 2026-12-22 with idle expiry,
+explicit abandon/correction, validation-aware accessible presentation and tests.
+F02 and F17 remain not started, so the Phase 2 gate is still NOT MET and no later phase
+is claimed.
 
 ---
 
@@ -190,7 +202,7 @@ NOT MET and no later phase is claimed.
 |---|---|---|---|---|
 | 0 | Repository and technical validation | spikes A-E, legacy audit, CI | **Complete** (2026-12-20) | Clean reproducible build, hybrid boundary proven, no unresolved critical security design; gate met with recorded limitations (hosted CI unrun, validated matrix Windows build 10.0.26300 x64 only, F29 packaging follow-up) |
 | 1 | Application foundation | F01, F26, F28 | **Complete** (2026-12-21) | Desktop shell starts, all 12 routes work, logs are privacy-safe, settings validate and recover last-known-good; gate met with recorded limitations |
-| 2 | Language and conversation | F02, F03, F04, F17 | **In progress** (F03 Done; F02/F04/F17 not started) | Deterministic interpretation and isolated sessions; no execution path from NLP alone |
+| 2 | Language and conversation | F02, F03, F04, F17 | **In progress** (F03/F04 Done; F02/F17 not started) | Deterministic interpretation and isolated sessions; clarification/context/correction flows; no execution path from NLP alone |
 | 3 | Capability and security core | F05, F06, F07 | Not started | End-to-end proof of deny-by-default and exact-plan confirmation |
 | 4 | Hybrid execution and Windows foundation | F08, F09 | Not started | Approved PowerShell function runs; arbitrary command input rejected; crash/timeout tests pass |
 | 5 | First useful capabilities | F10, F11, F12, F13, F14 | Not started | User-visible value with permission and audit controls |
@@ -213,9 +225,9 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | ID | Feature | Priority | Phase | Status | Current evidence / notes |
 |---|---|---|---|---:|---|
 | F01 | Desktop shell and navigation | P0 | 1 | **Done** | Phase 1 slice: `RouteRegistry`/`NavigationService` (12 routes, bounded history/back), `ShellPage` NavigationView/back/frame, Dashboard/Activity/Settings pages, placeholders, `AppServices`; 6 navigation tests, 3 architecture boundary tests, `eng/smoke-phase1.ps1` 12/12 routes exit 0/marker/12 `shell.start` records; `winapp ui` UI Automation walkthrough verified keyboard Tab/arrow/Enter traversal and activation for all 12 routes, accessible names for nav/controls/cards, back navigation, export preview dialog, resize 900x600/520x500 with compact pane and keyboard toggle, and reduced-motion preference toggle saved to settings |
-| F02 | Assistant conversation | P0 | 2 | Not started | No UI or conversation service yet |
-| F03 | CIE language engine integration | P0 | 2 | **Done** | Contracts + adapter + mapper + 61 language tests (`4583f03` + completion slice); `LanguageInterpretationService` timeout/cancellation/session recovery/privacy-safe activity with 9 coordinator tests; `AssistantPage` interpretation preview (proposals labeled NOT executed); deterministic configured-intent disambiguation end-to-end; UI Automation verified ready/clarification/follow-up/reset; architecture boundaries keep CIE/process/PowerShell out of Core/Contracts/views; CIE unmodified (191 tests) |
-| F04 | Dialogue, clarification and context | P0 | 2 | Not started | - |
+| F02 | Assistant conversation | P0 | 2 | Not started | Assistant page currently hosts F03/F04 interpretation and dialogue; no full conversation history/composer surface yet |
+| F03 | CIE language engine integration | P0 | 2 | **Done** | Contracts + adapter + mapper + 61 language tests (`4583f03` + `3df382e`); `LanguageInterpretationService` timeout/cancellation/session recovery/privacy-safe activity; `AssistantPage` interpretation preview (proposals labeled NOT executed); deterministic configured-intent disambiguation end-to-end; UI Automation verified ready/clarification/follow-up/reset; architecture boundaries keep CIE/process/PowerShell out of Core/Contracts/views; CIE unmodified (191 tests) |
+| F04 | Dialogue, clarification and context | P0 | 2 | **Done** | Idle context expiry (default 5 min via `TimeProvider`), explicit abandon preserving session and explicit correction clearing pending context; validation-aware accessible Assistant controls in `AssistantPage`; `language.session.expired`/`language.session.abandon`/`language.correct` privacy-safe audits; 3 new adapter dialogue tests + 7 new coordinator tests (151 total NOVA tests); UI Automation verified abandon/fresh request, invalid-slot re-ask, correction, reset; proposals never execute; CIE unmodified |
 | F05 | Capability registry | P0 | 3 | Not started | - |
 | F06 | Planning and execution pipeline | P0 | 3 | Not started | - |
 | F07 | Authorization and confirmations | P0 | 3 | Not started | - |
@@ -243,7 +255,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F29 | Update and packaging | P2 | 8 | Not started | Preflight `src/NOVA.App` MSIX publish verified (unsigned 60,226,900 bytes); signing, symbol packaging, clean-VM install/upgrade/rollback, packaged worker and support matrix remain |
 | F30 | Help, onboarding and capability discovery | P1 | 6 | Not started | - |
 
-**Feature total:** 30 - Done 4 (F01, F03, F26, F28), In progress 0, Not started 26.
+**Feature total:** 30 - Done 5 (F01, F03, F04, F26, F28), In progress 0, Not started 25.
 
 ---
 
@@ -451,7 +463,7 @@ activity only (no encryption at rest or remote telemetry).
 
 ## Phase 2 - Language and conversation (F02, F03, F04, F17)
 
-**Status:** In progress (F03 Done; F02, F04 and F17 not started)
+**Status:** In progress (F03 and F04 Done; F02 and F17 not started)
 **Roadmap gate:** Deterministic interpretation and isolated sessions; no execution path
 from NLP alone.
 
@@ -504,14 +516,38 @@ CIE remains unable to execute OS actions. Limitations: live ambiguity needs conf
 intents (demo domain has no overlap); Assistant page is an F03 preview, not the full F02
 conversation surface; no CLI yet; local JSONL activity only.
 
-### F04 - Dialogue, clarification and context (P0)
-Build: map CIE dialogue outcomes to UI prompts; keep session state isolated; validate
-slot responses; add timeout/abandon behaviour and context expiry; explicit user
-corrections.
-Prove: missing slot, invalid slot, ambiguous candidate, negation, question-vs-command and
-parallel-session tests.
-Acceptance: ambiguous or incomplete requests never execute; clarification resumes the
-correct session.
+### F04 - Dialogue, clarification and context (P0) - Done (2026-12-22)
+Delivered:
+- `NOVA.Contracts.Language`: `LanguageSessionActionStatus`,
+  `LanguageSessionActionResult`, and `SessionExpired`/`IsCorrection` result metadata.
+- `LanguageInterpretationService`: idle context expiry default 5 minutes using
+  `TimeProvider`, `SessionIdleTimeout`, `AbandonPendingAsync` (cancels a pending
+  question while keeping the session usable), `InterpretCorrectionAsync` (clears pending
+  context and starts fresh in the same session, or replaces expired context), and
+  privacy-safe `language.session.expired`/`language.session.abandon`/`language.correct`
+  audits. Timeout/cancellation/failure recovery remains intact.
+- `AssistantPage`: validation feedback for re-asked slots, expiry/reset/abandon states,
+  live-region prompt/status updates, accessible `Correct request` and
+  `Abandon clarification` controls; proposals remain labeled NOT executed.
+- Tests: missing/invalid slots, ambiguity, negation, question-vs-command, session
+  isolation, cancel/topic-change abandon, idle expiry/resumption, explicit abandon,
+  explicit correction, expiry before correction, pre-cancel, adapter-failure recovery
+  and privacy-safe logs (64 language tests, 16 language coordinator tests).
+
+Completion evidence:
+- [x] Map dialogue outcomes/prompts/validation to UI without execution authority.
+- [x] Keep session state isolated and prove clarification resumes the correct session.
+- [x] Add timeout/abandon behaviour, idle context expiry and explicit user corrections.
+- [x] Run full local verification: `eng/verify-phase0.ps1` PASS, Debug/Release 0
+      errors/0 NOVA warnings, NOVA tests **151 passed** (language 64, core 52, boundary
+      17, persistence 18), CIE 191 passed unmodified, smoke 12/12, UI Automation
+      walkthrough, Pester 11/0, PSScriptAnalyzer 0 findings, pack 96/96.
+- [x] Update feature plan/spec, boundaries, observability, UX, test strategy, hybrid
+      architecture and README; see evidence log.
+Acceptance: **MET** - ambiguous or incomplete requests never execute; clarification,
+abandon, expiry and correction remain session-scoped. Limitations: explicit correction
+does not persist vocabulary learning (F17); Assistant is not yet full F02 history/composer;
+no CLI yet; local JSONL activity only.
 
 ### F02 - Assistant conversation (P0)
 Build: text-first conversation surface with session history, message composer,
@@ -1156,3 +1192,20 @@ slice; keep commits, commands, test counts and limitations exact.
   -> `NeedsClarification`/`AskForSlot`, in-session `notepad` follow-up -> `ReadyForPlanning`
   with slot `application (Application) = notepad`, and Reset -> `No conversation session
   yet.` F03 **Done**; Phase 2 gate remains **NOT MET** (F02/F04/F17 not started).
+- **2026-12-22 - F04 completion verification (working tree based on `3df382e`).**
+  Full local pipeline `eng/verify-phase0.ps1 -WorkerPwsh C:\Temp\opencode\pwsh-7.6.11\pwsh.exe`
+  **PASS** (`C:\Temp\opencode\f04-verify.log`): pack 96/96; Debug/Release builds 0 errors,
+  0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **151 passed, 0 failed**
+  (`NOVA.Language.Tests` 64, `NOVA.Core.Tests` 52 = 6 navigation + 16 settings + 10
+  activity + 4 architecture + 16 language coordinator, `NOVA.Spike.CapabilityBoundary.Tests`
+  17, `NOVA.Spike.Persistence.Tests` 18); CIE **191 passed** unmodified; Spikes A-E PASS;
+  MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning);
+  Pester 11/0; PSScriptAnalyzer 0 findings across 8 files. `eng/smoke-phase1.ps1`:
+  12/12 routes exit 0 with `window-loaded` and 12 `shell.start` records
+  (`C:\Temp\opencode\f04-smoke.log`). Assistant `winapp ui` walkthrough verified
+  clarification -> `Abandon clarification` (session remains active) -> fresh
+  `find report.txt` planned in same session; `set volume to loud` re-asked with
+  `Validation: expected a whole number`, `075` resolved slot `level = 75`; after reset,
+  `open an application` then `Correct request` with `open notepad` -> `Correction
+  interpreted`/`ReadyForPlanning` proposal labeled NOT executed; Reset cleared session.
+  F04 **Done**; Phase 2 gate remains **NOT MET** (F02/F17 not started).

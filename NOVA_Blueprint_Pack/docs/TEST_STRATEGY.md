@@ -96,3 +96,31 @@ Results:
 
 F03 test coverage includes configured-intent live disambiguation and isolation, all six outcomes, negation, malformed/partial/duplicate configuration, session ownership/closed-session rejection, cancellation/timeout/failure recovery, concurrent requests, over-length input, privacy assertions over persisted activity JSONL, and architecture boundaries (no engine reference in contracts, no process/PowerShell/CLI in language layer, no execution-named contract members, Core independent of Language/CIE). Limitations: built-in demo domain has no overlapping intents, so disambiguation tests load declarative configuration; no CLI exists yet; UI walkthrough is UI Automation-driven.
 
+## F04 test baseline (2026-12-22)
+Environment: same validated Windows x64 build `10.0.26300` host.
+
+Commands (from repository root):
+
+```powershell
+dotnet build NOVA.sln -c Debug
+dotnet build NOVA.sln -c Release
+dotnet test NOVA.sln -c Release --no-build
+dotnet test CIE/CIE.sln
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
+winapp ui inspect -a <pid> --depth 12
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>\pwsh.exe
+```
+
+Results:
+
+| Layer | Result |
+|---|---|
+| `dotnet build NOVA.sln` Debug/Release | 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings) |
+| `dotnet test NOVA.sln -c Release` | **151 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 64, `NOVA.Core.Tests` 52 (6 navigation, 16 settings, 10 activity, 4 architecture, 16 language coordinator), `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
+| `eng/smoke-phase1.ps1` | 12/12 routes exited 0, wrote `window-loaded`, isolated data dir contained 12 `shell.start` records |
+| `winapp ui` F04 Assistant walkthrough | clarification prompt, abandon + fresh same-session request, invalid typed slot re-ask with validation message, valid retry, explicit correction and reset verified |
+| Pester / PSScriptAnalyzer / pack | 11 passed / 0 failed; 0 findings across 8 PowerShell files; 96/96 pack hashes verified |
+
+F04 coverage includes missing slots, invalid typed slots, ambiguity, negation, question-vs-command, follow-up in the correct session, question/topic-change abandonment of pending context, submit/cancel idempotence, idle expiry and resumption via `TimeProvider`, explicit abandon keeping the session usable, explicit correction clearing pending context, expiry before correction, adapter-failure recovery, privacy-safe activity (`language.session.expired`, `language.session.abandon`, `language.correct`, no raw text/slots/errors) and architecture boundaries. Limitations: correction does not mutate durable vocabulary (F17 owns approval and persistence); Assistant UI Automation walkthrough is automated rather than a human Narrator/visual pass; local JSONL activity only.
+

@@ -12,7 +12,7 @@
                 <TextBlock Style="{StaticResource NovaPageTitleStyle}" Text="Assistant" />
                 <TextBlock
                     Style="{StaticResource NovaSecondaryTextStyle}"
-                    Text="Language interpretation preview powered by the deterministic Custom Intent Engine. NOVA shows structured interpretations and declarative proposals only; nothing is executed from this page." />
+                    Text="Language interpretation preview powered by the deterministic Custom Intent Engine. NOVA shows structured interpretations and declarative proposals only; nothing is executed from this page. Clarifications can be answered, abandoned or explicitly corrected, and idle conversation context expires." />
             </StackPanel>
 
             <InfoBar
@@ -27,7 +27,7 @@
                         x:Name="InputBox"
                         AutomationProperties.Name="Message input"
                         AcceptsReturn="True"
-                        Header="Request text"
+                        Header="Request text or clarification answer"
                         MinHeight="80"
                         PlaceholderText="For example: open notepad"
                         TextWrapping="Wrap" />
@@ -39,6 +39,17 @@
                             Content="Interpret"
                             Style="{StaticResource AccentButtonStyle}" />
                         <Button
+                            x:Name="CorrectButton"
+                            AutomationProperties.Name="Interpret text as an explicit correction"
+                            Click="OnCorrectClick"
+                            Content="Correct request" />
+                        <Button
+                            x:Name="AbandonButton"
+                            AutomationProperties.Name="Abandon pending clarification"
+                            Click="OnAbandonClick"
+                            Content="Abandon clarification"
+                            IsEnabled="False" />
+                        <Button
                             x:Name="ResetButton"
                             AutomationProperties.Name="Reset conversation session"
                             Click="OnResetClick"
@@ -46,6 +57,7 @@
                     </StackPanel>
                     <TextBlock
                         x:Name="SessionStatusText"
+                        AutomationProperties.LiveSetting="Polite"
                         Style="{StaticResource NovaSecondaryTextStyle}"
                         Text="No conversation session yet." />
                 </StackPanel>
@@ -64,6 +76,11 @@
                         TextWrapping="Wrap" />
                     <TextBlock x:Name="IntentText" TextWrapping="Wrap" />
                     <TextBlock x:Name="ConfidenceText" Style="{StaticResource NovaSecondaryTextStyle}" />
+                    <TextBlock
+                        x:Name="PromptHeaderText"
+                        AutomationProperties.LiveSetting="Polite"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap" />
                     <TextBlock x:Name="PromptText" TextWrapping="Wrap" />
                     <TextBlock x:Name="PromptOptionsText" TextWrapping="Wrap" />
                     <TextBlock x:Name="SlotsText" TextWrapping="Wrap" />

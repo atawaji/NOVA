@@ -47,3 +47,6 @@ C# supplies strong application structure, UI integration, compile-time contracts
 ## Phase 1 runtime slice (2026-12-21)
 WinUI 3 shell (`NOVA.App`) -> `AppServices` composition root -> `NOVA.Core` navigation/settings/activity services -> `NOVA.Contracts` DTOs. Settings are stored in validated JSON under `%LOCALAPPDATA%\NOVA\settings` with a last-known-good backup; activity is stored in redacted JSON Lines at `%LOCALAPPDATA%\NOVA\activity.jsonl`. CIE is not yet wired to the shell and no PowerShell host or Windows adapter is reachable from the Phase 1 UI.
 
+## F03/F04 language runtime slice (2026-12-22)
+`NOVA.App` -> `AppServices` -> `LanguageInterpretationService` (`NOVA.Core`) -> `ILanguageService` -> `CieLanguageService` (`NOVA.Language`, the only CIE reference) -> unmodified CIE (`net8.0`). The coordinator owns the active conversation session, timeout/cancellation, idle expiry, explicit abandon/correction and privacy-minimized activity; CIE returns declarative envelopes/plans only. `AssistantPage` renders prompts/validation/outcomes and proposals labeled NOT executed through the application service; no PowerShell host, Windows adapter or execution path is reachable from the language UI. Durable vocabulary learning remains F17.
+
