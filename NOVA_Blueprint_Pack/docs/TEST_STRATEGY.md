@@ -68,5 +68,31 @@ Results:
 | PSScriptAnalyzer via `eng/check-powershell.ps1` | **0 findings** across 8 NOVA-owned PowerShell files |
 | Blueprint pack | `eng/verify-pack.ps1`: 96 indexed files, 96 matching hashes, 0 mismatches |
 
-Limitations: accessibility walkthrough was UI Automation-driven on the validated host (human Narrator pass recommended for future visual changes); hosted GitHub Actions first run exposed a pack CRLF hash mismatch, fixed with `.gitattributes` LF pinning and verified by CRLF clone simulation (hosted re-run pending push); no clean-VM/Windows 10/x86/ARM64 validation. Phase 1 route smoke is a local probe, not part of the headless CI pipeline.
+Limitations: accessibility walkthrough was UI Automation-driven on the validated host (human Narrator pass recommended for future visual changes); hosted GitHub Actions first run exposed a pack CRLF hash mismatch, fixed with `.gitattributes` LF pinning and verified by CRLF clone simulation; hosted run `50841600361` for `8c1c28a` completed successfully. No clean-VM/Windows 10/x86/ARM64 validation. Phase 1 route smoke is a local probe, not part of the headless CI pipeline.
+
+## F03 test baseline (2026-12-21)
+Commands (from repository root):
+
+```powershell
+dotnet build NOVA.sln -c Debug
+dotnet build NOVA.sln -c Release
+dotnet test NOVA.sln -c Release --no-build
+dotnet test CIE/CIE.sln
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
+winapp ui inspect -a <pid> --depth 10
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>\pwsh.exe
+```
+
+Results:
+
+| Layer | Result |
+|---|---|
+| `dotnet build NOVA.sln` Debug/Release | 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings) |
+| `dotnet test NOVA.sln -c Release` | **141 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 61 (57 adapter/contract/mapper/architecture + 4 configured-intent disambiguation), `NOVA.Core.Tests` 45 (6 navigation, 16 settings, 10 activity, 4 architecture, 9 language coordinator), `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
+| `eng/smoke-phase1.ps1` | 12/12 routes exited 0, wrote `window-loaded`, isolated data dir contained 12 `shell.start` records |
+| `winapp ui` F03 Assistant walkthrough | ready request -> `ReadyForPlanning` declarative proposal labeled NOT executed; clarification -> `NeedsClarification` / `AskForSlot`; in-session follow-up resolved; Reset cleared session |
+| Pester / PSScriptAnalyzer / pack | 11 passed / 0 failed; 0 findings across 8 PowerShell files; 96/96 pack hashes verified |
+
+F03 test coverage includes configured-intent live disambiguation and isolation, all six outcomes, negation, malformed/partial/duplicate configuration, session ownership/closed-session rejection, cancellation/timeout/failure recovery, concurrent requests, over-length input, privacy assertions over persisted activity JSONL, and architecture boundaries (no engine reference in contracts, no process/PowerShell/CLI in language layer, no execution-named contract members, Core independent of Language/CIE). Limitations: built-in demo domain has no overlapping intents, so disambiguation tests load declarative configuration; no CLI exists yet; UI walkthrough is UI Automation-driven.
 

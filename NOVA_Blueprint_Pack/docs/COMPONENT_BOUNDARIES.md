@@ -30,7 +30,14 @@ Use project references, architecture tests, module manifest checks, static scrip
 - `src/NOVA.App`: WinUI presentation shell (`Pages/*`, `Services/AppServices`, `Services/RoutePageMap`). Views call application services; no view invokes process or PowerShell APIs.
 - `src/NOVA.Core`: application services for navigation, settings and activity (`Navigation/`, `Settings/`, `Activity/`). References only `NOVA.Contracts`.
 - `src/NOVA.Contracts`: shared navigation, settings and activity DTOs/contracts; references no engine, host or Windows App SDK assembly.
-- `src/NOVA.Language`: CIE adapter (Phase 0 slice), not yet connected to the shell.
-- `tests/NOVA.Core.Tests`: 35 tests including architecture boundary checks over Core, Contracts and App pages.
-- PowerShell host, Windows adapters, capability registry and execution gate remain later phases; the Phase 1 shell has no execution path.
+- `src/NOVA.Language`: CIE adapter (`CieLanguageService`, `InterpretationMapper`, `CreateDefault()` factory). References CIE and is the only NOVA project that constructs engine types; never executes OS actions.
+- `src/NOVA.Contracts`: shared navigation, settings, activity and language DTOs/contracts; references no engine, host or Windows App SDK assembly.
+- `tests/NOVA.Core.Tests`: 45 tests including architecture boundary checks over Core, Contracts and App pages plus a check that `NOVA.Core` references neither `NOVA.Language` nor CIE.
+- PowerShell host, Windows adapters, capability registry and execution gate remain later phases; the shell has no execution path.
+
+## F03 implementation mapping (2026-12-21)
+- `NOVA.Contracts.Language` owns interpretation/session/interaction contracts; `NOVA.Language` adapts the unmodified CIE engine and is the only project referencing CIE.
+- `NOVA.Core.Language.LanguageInterpretationService` coordinates the language contract with activity auditing, timeout/cancellation and session recovery; it depends only on `NOVA.Contracts` and `NOVA.Core` services.
+- `NOVA.App` is the composition root: `AppServices` constructs `CieLanguageService.CreateDefault()` behind `LanguageInterpretationService`, and `AssistantPage` calls only that application service. Views never touch CIE or execute proposals; proposals are display-only and labeled unverified/not executed.
+- Architecture tests enforce: contracts do not reference CIE; the language adapter references no process/PowerShell/CLI assembly; language contracts expose no execution-named members; Core/Contracts/App pages contain no process/PowerShell API usage; Core does not reference Language/CIE.
 

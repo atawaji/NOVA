@@ -17,6 +17,9 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\NOVA.Contracts\NOVA.Contracts.csproj" />
     <ProjectReference Include="..\..\src\NOVA.Core\NOVA.Core.csproj" />
+    <ProjectReference Include="..\..\src\NOVA.Language\NOVA.Language.csproj" />
+    <ProjectReference Include="..\..\CIE\src\CIE.Contracts\CIE.Contracts.csproj" />
+    <ProjectReference Include="..\..\CIE\src\CIE.Core\CIE.Core.csproj" />
   </ItemGroup>
 
 </Project>

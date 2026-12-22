@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using CIE.Contracts;
 using CIE.Core.Configuration;
+using CIE.Core.Samples;
 using NOVA.Contracts.Language;
 
 namespace NOVA.Language;
@@ -30,6 +31,14 @@ public sealed class CieLanguageService : ILanguageService
         ArgumentNullException.ThrowIfNull(engine);
         _engine = engine;
     }
+
+    /// <summary>
+    /// Creates a language service over the built-in deterministic demo domain.
+    /// Callers can still load additional declarative intents through
+    /// <see cref="LoadIntentConfiguration"/>.
+    /// </summary>
+    /// <returns>A language service using the vendored demo configuration.</returns>
+    public static CieLanguageService CreateDefault() => new(DemoDomain.Create());
 
     /// <inheritdoc />
     public ILanguageSession CreateSession()

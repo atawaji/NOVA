@@ -61,6 +61,16 @@ public sealed class ArchitectureBoundaryTests
     }
 
     [Fact]
+    public void CoreProjectDoesNotReferenceLanguageOrEngineAssemblies()
+    {
+        var root = FindRepositoryRoot();
+        var project = File.ReadAllText(Path.Combine(root, "src", "NOVA.Core", "NOVA.Core.csproj"));
+
+        Assert.DoesNotContain("NOVA.Language", project, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("CIE", project, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void CoreProjectDoesNotReferencePowerShellOrProcessPackages()
     {
         var root = FindRepositoryRoot();

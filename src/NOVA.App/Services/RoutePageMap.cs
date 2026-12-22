@@ -15,6 +15,7 @@ public static class RoutePageMap
     public static Type GetPageType(string routeId) => routeId switch
     {
         RouteIds.Dashboard => typeof(DashboardPage),
+        RouteIds.Assistant => typeof(AssistantPage),
         RouteIds.Activity => typeof(ActivityPage),
         RouteIds.Settings => typeof(SettingsPage),
         _ => typeof(PlaceholderPage)

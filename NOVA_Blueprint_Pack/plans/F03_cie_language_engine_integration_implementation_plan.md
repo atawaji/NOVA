@@ -1,7 +1,7 @@
-# Implementation Plan — F03: CIE Language Engine Integration
+# Implementation Plan - F03: CIE Language Engine Integration
 
 Priority: P0
-Status: In progress — contracts and the CIE adapter are implemented and tested (`src/NOVA.Contracts`, `src/NOVA.Language`, `tests/NOVA.Language.Tests`); UI/CLI exposure, timeout/telemetry hardening and a live disambiguation case remain. Not complete.
+Status: **Done** (2026-12-21) - contracts, CIE adapter, application coordination, Assistant interpretation UI, deterministic disambiguation case and hardening tests are implemented and verified. See completion evidence below.
 Specification: `docs/features/F03_cie_language_engine_integration.md`
 
 ## Scope
@@ -43,6 +43,26 @@ Verification (from NOVA root, 2026-12-20):
 Acceptance status: NOVA receives structured interpretations for the six outcomes, and source/architecture tests show the language layer has no execution path. Gate **not yet marked complete** because: no UI/CLI exposure exists yet; no live disambiguation utterance has been found in the demo domain (only mapper-level coverage); timeout, telemetry and recovery hardening are not implemented.
 
 Remaining for F03 completion: presentation/CLI exposure; a deterministic ambiguity case (or configured intents) exercised end-to-end; timeout/telemetry/privacy review; final exit evidence.
+
+### Completion slice evidence (2026-12-21)
+
+Delivered:
+- `NOVA.Contracts.Language`: added `LanguageInteractionStatus` and `LanguageInteractionResult` (typed success/invalid-input/timeout/cancelled/failed results with safe messages, duration and session-reset flag). No execution members.
+- `NOVA.Core.Language.LanguageInterpretationService`: application coordinator over `ILanguageService` + `IActivityService`. Serializes requests, creates/owns the active session, enforces a bounded 5 s default timeout (cancellation-token pass-through plus `WaitAsync` timeout), recycles the session after timeout/cancellation/failure so the next request starts clean, rejects input over 8,000 characters before invoking the engine, and records privacy-minimized activity (`category=language`, `action=language.interpret` / `language.session.reset`) with outcome, confidence level, move, follow-up flag, proposal presence, intent id, correlation id, duration and safe error type/reason only. Raw utterance text, slot values, targets and exception messages are never written to activity. `NOVA.Core` still references only `NOVA.Contracts`.
+- `NOVA.Language.CieLanguageService.CreateDefault()`: factory that owns the built-in CIE demo-domain construction inside the adapter, so `NOVA.App` references `NOVA.Language` but not CIE directly.
+- `NOVA.App`: `AppServices` composes the language service (`CieLanguageService.CreateDefault()` + `Activity`); `RoutePageMap` maps the Assistant route to the new `AssistantPage`. The page shows outcome, move, intent, confidence, prompts/options, slots, session/correlation ids and any declarative proposal clearly labeled "NOT executed" with untrusted permission/risk claims; it provides Interpret and Reset session actions with automation names and keyboard-reachable controls. It is an F03 interpretation preview only; F02 conversation history/composer and F04 dialogue polish remain separate features. No CLI exists yet (decision 8 open, F22 Phase 7), so CLI exposure is deferred to F22 rather than invented here.
+- `tests/NOVA.Language.Tests/DisambiguationFlowTests.cs` (4 tests): configured overlapping intents (`demo.first`/`demo.second`) tie on `tune radio` -> `NeedsDisambiguation` / `Disambiguate` with two prompt options and no plan; in-session follow-up `alpha` resolves to `demo.first` / `ReadyForPlanning`; pending ambiguity is isolated per session; a negated reply rejects and clears the pending choice without a plan.
+- `tests/NOVA.Core.Tests/LanguageInterpretationServiceTests.cs` (9 tests): successful interpretation audits without raw input (including secret-looking text), deterministic end-to-end disambiguation through the real CIE adapter with audit assertions and no raw input persisted, reset clears a pending clarification, 16 concurrent requests serialize with unique correlation/event ids, over-length input rejected before engine/session creation with only length logged, timeout returns typed result + recycles session + recovers with a new session, adapter failure returns a safe message without exception/input leakage + recovers, pre-cancelled token creates no session, mid-flight cancellation recycles the session. Added one architecture test proving `NOVA.Core.csproj` references neither `NOVA.Language` nor CIE.
+- Privacy/security review: language activity records contain metadata only (no utterance, slot values, prompt text, targets or exception messages); `LanguageInterpretationService` only calls `ILanguageService` and `IActivityService`; language/contracts architecture tests still prove no process/PowerShell/CLI reference and no execution-named contract members; the Assistant page never invokes an execution path and explicitly labels proposals as unverified/not executed. Timeout and failure recovery are covered by tests; activity-write failure cannot break interpretation or reset.
+- UI Automation check (`winapp ui` 0.8.0, validated host): launched `NOVA.exe` with isolated `NOVA_DATA_DIR` on the Assistant route, entered `open notepad` -> `Outcome: ReadyForPlanning • Move: Execute`, intent `application.open`, confidence `High (1.00)`, `Proposed operation (NOT executed)` displayed; `open an application` -> `NeedsClarification` / `AskForSlot` with prompt `Which application should I open?`; follow-up `notepad` resolved to `ReadyForPlanning` with slot `application (Application) = notepad`; Reset returned to `No conversation session yet.`
+
+Verification (from NOVA root, 2026-12-22):
+- `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` -> **PASS** (`C:\Temp\opencode\f03-verify.log`): pack 96/96, Debug and Release builds 0 errors/0 NOVA warnings (5 pre-existing CIE warnings), NOVA tests 141 passed, CIE tests 191 passed, Spikes A-E PASS, unsigned MSIX publish, Pester 11/0, PSScriptAnalyzer 0 findings across 8 files.
+- `dotnet test NOVA.sln -c Release --no-build` -> **141 passed, 0 failed** (`NOVA.Language.Tests` 61, `NOVA.Core.Tests` 45, `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18).
+- `dotnet test CIE/CIE.sln` -> 191 passed, 0 failed (`net8.0`), CIE unmodified.
+- `eng/smoke-phase1.ps1` -> 12/12 routes exit 0, marker written, 12 `shell.start` records (`C:\Temp\opencode\f03-smoke.log`).
+
+Acceptance status: **MET (2026-12-21)**. NOVA receives typed structured interpretations for all six outcomes through the adapter, clarification and disambiguation resume only the correct session, ambiguous/incomplete/negated input never produces a plan, proposals are declarative and labeled unverified, and source/assembly architecture tests plus the UI inspection confirm no OS execution path from NLP. Known limitations: the built-in demo domain has no live ambiguity, so disambiguation is exercised via configured intents loaded through `LoadIntentConfiguration`; there is no CLI yet (F22); the Assistant page is a preview, not the full F02 conversation surface; activity remains local JSONL without encryption at rest or remote telemetry.
 
 ### Phase 0 Spike C evidence (2026-12-20)
 

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="NOVA.Pages.AssistantPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <ScrollViewer>
+        <StackPanel Padding="24" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource NovaPageTitleStyle}" Text="Assistant" />
+                <TextBlock
+                    Style="{StaticResource NovaSecondaryTextStyle}"
+                    Text="Language interpretation preview powered by the deterministic Custom Intent Engine. NOVA shows structured interpretations and declarative proposals only; nothing is executed from this page." />
+            </StackPanel>
+
+            <InfoBar
+                x:Name="AssistantInfoBar"
+                IsClosable="True"
+                IsOpen="False" />
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Interpret a request" />
+                    <TextBox
+                        x:Name="InputBox"
+                        AutomationProperties.Name="Message input"
+                        AcceptsReturn="True"
+                        Header="Request text"
+                        MinHeight="80"
+                        PlaceholderText="For example: open notepad"
+                        TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            x:Name="InterpretButton"
+                            AutomationProperties.Name="Interpret request"
+                            Click="OnInterpretClick"
+                            Content="Interpret"
+                            Style="{StaticResource AccentButtonStyle}" />
+                        <Button
+                            x:Name="ResetButton"
+                            AutomationProperties.Name="Reset conversation session"
+                            Click="OnResetClick"
+                            Content="Reset session" />
+                    </StackPanel>
+                    <TextBlock
+                        x:Name="SessionStatusText"
+                        Style="{StaticResource NovaSecondaryTextStyle}"
+                        Text="No conversation session yet." />
+                </StackPanel>
+            </Border>
+
+            <Border
+                x:Name="ResultCard"
+                Style="{StaticResource NovaCardStyle}"
+                Visibility="Collapsed">
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Interpretation result" />
+                    <TextBlock
+                        x:Name="OutcomeText"
+                        AutomationProperties.LiveSetting="Polite"
+                        FontWeight="SemiBold"
+                        TextWrapping="Wrap" />
+                    <TextBlock x:Name="IntentText" TextWrapping="Wrap" />
+                    <TextBlock x:Name="ConfidenceText" Style="{StaticResource NovaSecondaryTextStyle}" />
+                    <TextBlock x:Name="PromptText" TextWrapping="Wrap" />
+                    <TextBlock x:Name="PromptOptionsText" TextWrapping="Wrap" />
+                    <TextBlock x:Name="SlotsText" TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="ProposalText"
+                        TextWrapping="Wrap" />
+                    <TextBlock
+                        x:Name="ExplanationText"
+                        Style="{StaticResource NovaSecondaryTextStyle}" />
+                    <TextBlock
+                        x:Name="SessionIdText"
+                        Style="{StaticResource NovaSecondaryTextStyle}" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>
