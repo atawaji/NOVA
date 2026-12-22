@@ -16,6 +16,7 @@ public static class RoutePageMap
     {
         RouteIds.Dashboard => typeof(DashboardPage),
         RouteIds.Assistant => typeof(AssistantPage),
+        RouteIds.Capabilities => typeof(CapabilitiesPage),
         RouteIds.Activity => typeof(ActivityPage),
         RouteIds.Settings => typeof(SettingsPage),
         _ => typeof(PlaceholderPage)

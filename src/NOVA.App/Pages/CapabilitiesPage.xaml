@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="NOVA.Pages.CapabilitiesPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <Grid Padding="24" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Spacing="4">
+            <TextBlock Style="{StaticResource NovaPageTitleStyle}" Text="Capabilities" />
+            <TextBlock
+                Style="{StaticResource NovaSecondaryTextStyle}"
+                Text="Declarative capability metadata from the built-in catalog and local manifests. This browser is read-only and never runs a capability." />
+            <TextBlock
+                x:Name="SummaryText"
+                Margin="0,4,0,0"
+                Text="Loading capabilities..."
+                TextWrapping="Wrap" />
+        </StackPanel>
+
+        <StackPanel
+            Grid.Row="1"
+            Orientation="Horizontal"
+            Spacing="8">
+            <TextBox
+                x:Name="FilterBox"
+                Width="320"
+                AutomationProperties.Name="Filter capabilities"
+                PlaceholderText="Filter by name, id, category or permission"
+                TextChanged="OnFilterChanged" />
+            <Button
+                AutomationProperties.Name="Reload capability manifests"
+                Click="OnReloadClick"
+                Content="Reload manifests" />
+        </StackPanel>
+
+        <InfoBar
+            x:Name="CapabilitiesInfoBar"
+            Grid.Row="2"
+            IsClosable="True"
+            IsOpen="False" />
+
+        <ScrollViewer Grid.Row="3">
+            <StackPanel x:Name="CapabilitiesPanel" Spacing="8" />
+        </ScrollViewer>
+    </Grid>
+</Page>

@@ -180,3 +180,31 @@ Results:
 
 F17 coverage includes `Suggested`/`Observed`/`Approved`/`Rejected` transitions, repeated observations never auto-approving, changed mapping demotion and re-approval, rejected/forgotten phrases never affecting recognition, poisoning attempts (empty/over-length/malformed/unknown intents, rejected phrases cannot accumulate approval, injection-like text stored as literal data and never embedded in plans), duplicate/whitespace/case variants deduplicating, regression behavior for existing interpretations (learned phrase never overrides known intent, question, negation, past tense or conditional), required-slot intents staying text-only with clarification prompt, versioned SQLite persistence across restart, corrupt/unsupported-schema fail-closed recovery, persistence-failure in-memory warning fallback, cancellation, concurrent corrections/reviews serialization, privacy-safe activity and activity-failure isolation, no executable files (only `vocabulary.db` and SQLite sidecars), disposal and architecture boundaries. Limitations: exact-phrase matching only (no fuzzy/stemmed synonym expansion); vocabulary/correction data is stored unencrypted in local SQLite; CLI surface not yet available (F22, decision 8 open); UI walkthrough is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
 
+## F05 test baseline (2026-12-22)
+Environment: same validated Windows x64 build `10.0.26300` host.
+
+Commands (from repository root):
+
+```powershell
+dotnet build NOVA.sln -c Debug
+dotnet build NOVA.sln -c Release
+dotnet test NOVA.sln -c Release --no-build
+dotnet test CIE/CIE.sln
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
+winapp ui inspect -a <pid> --depth 10
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>\pwsh.exe
+```
+
+Results:
+
+| Layer | Result |
+|---|---|
+| `dotnet build NOVA.sln` Debug/Release | 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings) |
+| `dotnet test NOVA.sln -c Release` | **216 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 77, `NOVA.Core.Tests` 104 (6 navigation, 16 settings, 10 activity, 6 architecture boundary, 16 language coordinator, 15 conversation, 15 vocabulary learning, 20 capability registry), `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
+| `eng/smoke-phase1.ps1` | 12/12 routes exited 0, wrote `window-loaded`, isolated data dir contained 12 `shell.start` records |
+| `winapp ui` F05 Capabilities walkthrough | valid manifest accepted and listed; malicious manifest rejected with safe diagnostics; filter narrowed to `demo.notes.list`; `Reload manifests` surfaced diagnostic warning; implementation metadata shown as metadata-only |
+| Pester / PSScriptAnalyzer / pack | 11 passed / 0 failed; 0 findings across 8 PowerShell files; 96/96 pack hashes verified |
+
+F05 coverage includes built-in metadata resolution, unknown IDs and version mismatches, disabled entries, platform/min-version/architecture compatibility with injected environments, dependency availability propagation, unknown dependency rejection, dependency cycle rejection, duplicate IDs within/across manifests and against built-ins, schema/enum/unknown-field/malformed JSON rejection, oversize and invalid UTF-8 files, path traversal IDs and implementation references, non-read-only risk confirmation requirement, enabled `Restricted` rejection, invalid typed field bounds, reload atomicity and deletion, invalid manifest directory handling, privacy-minimized activity with no raw manifest content, activity failure isolation, concurrent resolve/reload, cancellation preserving prior snapshot and capability-contract no-execution-member architecture guards. Test safety uses temporary directories and fake activity services; no real capability was executed. Limitations: metadata/registry only (F06 execution and F07 authorization/confirmation are next); manifests unsigned; UI walkthrough is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
+

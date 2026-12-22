@@ -59,18 +59,23 @@ Source blueprint references:
 ## Current snapshot
 
 - **As of:** 2026-12-22
-- **Last commit:** `a1133e7` (F02 assistant conversation) is committed locally and
-  awaiting push/hosted CI; hosted GitHub Actions run `50841600361` for `8c1c28a`
-  completed successfully. Earlier `3df382e` (F03) and `ed0b23f` (F04) also await push.
-  The F17 completion slice is in the working tree pending its own commit and hosted run.
+- **Last commit:** `12fc608` (F17 vocabulary learning) is committed locally and awaiting
+  push/hosted CI; earlier `3df382e` (F03), `ed0b23f` (F04) and `a1133e7` (F02) also await
+  push. Hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully. The
+  F05 capability registry completion slice is in the working tree pending its own commit
+  and hosted run.
 - **Overall build status:** Phase 1 complete and gate **MET** (2026-12-21) with
   limitations. The shell starts reliably, all 12 routes open, F01 (desktop shell and
   navigation), F02 (assistant conversation), F03 (CIE language engine integration),
   F04 (dialogue, clarification and context), F17 (vocabulary, synonyms and learning),
   F26 (activity/diagnostics/audit) and F28 (settings/configuration) are Done. Phase 2 is
   complete with gate **MET** (2026-12-22) with recorded limitations; F17 delivered
-  review-gated vocabulary learning with versioned SQLite persistence. No PowerShell
-  automation host or Windows capability adapter exists yet; next is Phase 3 (F05/F06/F07).
+  review-gated vocabulary learning with versioned SQLite persistence. **Phase 3 is in
+  progress:** F05 (capability registry) is Done as of 2026-12-22 with built-in metadata,
+  strict declarative manifest loading, resolution guard and a read-only Capabilities
+  browser; F06 (planning/execution) and F07 (authorization/confirmations) are Not
+  started, so the Phase 3 gate is **NOT MET**. No PowerShell automation host, Windows
+  capability adapter or execution path exists yet.
 - **Phase 0:** Complete - gate met with recorded limitations. Baseline import, CIE audit,
   `net10.0` target decision, legacy static audit, Spikes A-E, WinUI/MSIX proof, SQLite
   baseline, CI workflow/local pipeline, baseline report and review are recorded.
@@ -82,7 +87,8 @@ Source blueprint references:
   remain F29. Preflight repair of `fce56bd` moved the broken root WinUI template into
   `src/NOVA.App` and re-verified build/launch/MSIX (see evidence log).
 - **Phases 1-9:** Phase 1 complete (F01/F26/F28 Done); Phase 2 complete (F02/F03/F04/F17
-  Done, gate MET with recorded limitations); all other feature work is not started.
+  Done, gate MET with recorded limitations); Phase 3 in progress (F05 Done; F06/F07 Not
+  started; gate NOT MET); all other feature work is not started.
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
@@ -91,13 +97,13 @@ target PowerShell 7.6.11):**
 
 | Check | Result |
 |---|---|
-| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F17 completion slice (`C:\Temp\opencode\f17-verify.log`); hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f`, `a1133e7` and F17 commit pending push) |
+| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F05 completion slice (`C:\Temp\opencode\f05-verify.log`); hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f`, `a1133e7`, `12fc608` and the F05 commit pending push) |
 | `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; only 5 pre-existing CIE warnings in full builds |
 | `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
-| `dotnet test NOVA.sln -c Release` | **195 passed, 0 failed** (`net10.0`): language 77, core 83 (navigation 6, settings 16, activity 10, architecture 5, language coordinator 16, conversation 15, vocabulary learning 15), capability boundary 17, persistence 18 |
+| `dotnet test NOVA.sln -c Release` | **216 passed, 0 failed** (`net10.0`): language 77, core 104 (navigation 6, settings 16, activity 10, architecture 6, language coordinator 16, conversation 15, vocabulary learning 15, capability registry 20), capability boundary 17, persistence 18 |
 | `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
 | `src/NOVA.App` route smoke (`eng/smoke-phase1.ps1`) | **12/12 routes** exited 0, wrote `window-loaded`, isolated data dir recorded 12 `shell.start` events |
-| `src/NOVA.App` Assistant UI Automation check (`winapp ui`) | F03/F04 dialogue, F02 conversation and F17 vocabulary learning verified: suggested phrase inert until approved; approved phrase recognized as NOT-executed declarative plan; reject/forget rolls recognition back; explicit correction learning; invalid input safe; restart persistence; corrupt database fails closed |
+| `src/NOVA.App` Assistant/Capabilities UI Automation checks (`winapp ui`) | F03/F04 dialogue, F02 conversation and F17 vocabulary learning verified (including inert suggestions, approval/recognition, reject/forget, explicit correction, restart persistence, corrupt database fail-closed); F05 Capabilities browser verified valid manifest acceptance, malicious manifest safe rejection diagnostics, filtering, metadata-only implementation display and reload warning |
 | `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning) |
 | Pester `tests/PowerShell` | **11 passed, 0 failed** (Pester 6.3.0) |
 | `eng/check-powershell.ps1` | **0 findings** across 8 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
@@ -176,7 +182,7 @@ target PowerShell 7.6.11):**
   test, and updated F02 plan/spec, boundaries, hybrid architecture, observability, UX,
   test strategy, CIE integration, README and pack hashes. F02 **Done**; Phase 2 gate
   remained NOT MET at that point (F17 not started).
-- F17 completion slice (2026-12-22, working tree based on `a1133e7`) - added
+- F17 completion slice (2026-12-22, committed as `12fc608`) - added
   `NOVA.Contracts.Learning` review-state/snapshot/result contracts and adapter port,
   `NOVA.Core.Learning.VocabularyDatabase` (Microsoft.Data.Sqlite versioned schema v1,
   WAL, CHECK constraints, transactional saves, fail-closed corrupt/newer-schema
@@ -191,6 +197,20 @@ target PowerShell 7.6.11):**
   service tests and architecture guards, plus updated F17 plan/spec, boundaries, hybrid
   architecture, observability, UX, test strategy, CIE integration, data/memory, security,
   README and pack hashes. F17 **Done**; Phase 2 gate **MET** with recorded limitations.
+- F05 completion slice (2026-12-22, working tree based on `12fc608`) - added
+  `NOVA.Contracts.Capabilities` metadata/resolution/manifest contracts and
+  `ICapabilityRegistry`, `NOVA.Core.Capabilities` built-in catalog (7 metadata entries),
+  strict validator, declarative manifest loader (size/UTF-8/strict JSON/schema/safe IDs/
+  safe implementation references/duplicate/dependency/cycle/risk-confirmation checks,
+  atomic per-manifest acceptance, no raw content echoed) and thread-safe
+  `CapabilityRegistry` (registered+enabled+compatible+dependencies resolution,
+  immutable snapshots, serialized atomic reload, cancellation preservation,
+  privacy-minimized `capabilities` activity with failure isolation), `AppServices`
+  composition/startup load/reload, read-only accessible `CapabilitiesPage` mapped to the
+  Capabilities route, 20 capability registry tests + capability-contract architecture
+  guard, and updated F05 plan/spec, `CAPABILITY_CONTRACT.md`, boundaries, hybrid
+  architecture, observability, UX, test strategy, security, data/memory, README and pack
+  hashes. F05 **Done**; Phase 3 in progress, gate **NOT MET** (F06/F07 not started).
 
 **Open decisions (from `docs/DECISION_REGISTER.md`)**
 1. ~~WinUI 3 / Windows App SDK support matrix~~ - **Resolved** by ADR-0001 + ADR-0003:
@@ -223,8 +243,10 @@ was completed in Phase 2 on 2026-12-22 with the conversation service, bounded in
 session history, composer/progress/cancellation UI and NOT-executed structured action
 cards. F17 was completed in Phase 2 on 2026-12-22 with review-gated vocabulary learning,
 versioned SQLite persistence, approved-phrase recognition bridge, Assistant review-queue
-UI and tests; the Phase 2 gate is now **MET** with recorded limitations and no later
-phase is claimed yet.
+UI and tests; the Phase 2 gate is **MET** with recorded limitations. F05 was completed in
+Phase 3 on 2026-12-22 with a metadata-only capability contract, built-in catalog, strict
+declarative manifest loader, resolution guard, read-only Capabilities browser and tests;
+Phase 3 remains in progress and its gate is **NOT MET** until F06/F07 are complete.
 
 ---
 
@@ -235,7 +257,7 @@ phase is claimed yet.
 | 0 | Repository and technical validation | spikes A-E, legacy audit, CI | **Complete** (2026-12-20) | Clean reproducible build, hybrid boundary proven, no unresolved critical security design; gate met with recorded limitations (hosted CI unrun, validated matrix Windows build 10.0.26300 x64 only, F29 packaging follow-up) |
 | 1 | Application foundation | F01, F26, F28 | **Complete** (2026-12-21) | Desktop shell starts, all 12 routes work, logs are privacy-safe, settings validate and recover last-known-good; gate met with recorded limitations |
 | 2 | Language and conversation | F02, F03, F04, F17 | **Complete** (2026-12-22) | Deterministic interpretation and isolated sessions; conversation surface separates text replies from NOT-executed proposals; clarification/context/correction flows; review-gated vocabulary learning with versioned SQLite persistence; no execution path from NLP alone; gate met with recorded limitations |
-| 3 | Capability and security core | F05, F06, F07 | Not started | End-to-end proof of deny-by-default and exact-plan confirmation |
+| 3 | Capability and security core | F05, F06, F07 | **In progress** (F05 Done; F06/F07 not started) | F05 metadata-only registry resolves only registered/enabled/compatible capabilities with tests; Phase 3 gate still **NOT MET** pending F06 planning/execution and F07 deny-by-default authorization/exact-plan confirmation |
 | 4 | Hybrid execution and Windows foundation | F08, F09 | Not started | Approved PowerShell function runs; arbitrary command input rejected; crash/timeout tests pass |
 | 5 | First useful capabilities | F10, F11, F12, F13, F14 | Not started | User-visible value with permission and audit controls |
 | 6 | Personalization and UX depth | F15, F16, F24, F25, F30 | Not started | User can inspect/edit/clear stored data and operate all core flows accessibly |
@@ -260,7 +282,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F02 | Assistant conversation | P0 | 2 | **Done** | `NOVA.Contracts.Conversation` entry kinds/action cards/snapshots/progress; `ConversationService` + `ConversationResponseBuilder` over F03/F04 coordinator (serialized turns, bounded 200-entry in-memory session history, staged progress, cancellation/abandon/correction/expiry/reset recovery, privacy-safe); rebuilt `AssistantPage` text-first history/composer/progress surface with structured NOT-executed action cards; 15 conversation tests + contract boundary test (167 total NOVA tests); UI Automation verified empty-input, clarification text reply, proposal card, abandon, correction, reset and history across route navigation; CIE unmodified |
 | F03 | CIE language engine integration | P0 | 2 | **Done** | Contracts + adapter + mapper + 61 language tests (`4583f03` + `3df382e`); `LanguageInterpretationService` timeout/cancellation/session recovery/privacy-safe activity; `AssistantPage` interpretation preview (proposals labeled NOT executed); deterministic configured-intent disambiguation end-to-end; UI Automation verified ready/clarification/follow-up/reset; architecture boundaries keep CIE/process/PowerShell out of Core/Contracts/views; CIE unmodified (191 tests) |
 | F04 | Dialogue, clarification and context | P0 | 2 | **Done** | Idle context expiry (default 5 min via `TimeProvider`), explicit abandon preserving session and explicit correction clearing pending context; validation-aware accessible Assistant controls in `AssistantPage`; `language.session.expired`/`language.session.abandon`/`language.correct` privacy-safe audits; 3 new adapter dialogue tests + 7 new coordinator tests (151 total NOVA tests); UI Automation verified abandon/fresh request, invalid-slot re-ask, correction, reset; proposals never execute; CIE unmodified |
-| F05 | Capability registry | P0 | 3 | Not started | - |
+| F05 | Capability registry | P0 | 3 | **Done** | `NOVA.Contracts.Capabilities` metadata/resolution/manifest contracts + `ICapabilityRegistry` (no execution members); `NOVA.Core.Capabilities` 7-entry built-in catalog, strict validator (bounds, identifiers/permissions, safe logical implementation references, confirmation for non-read-only, `Restricted` disabled), manifest loader from `DataDirectory/capabilities` (strict UTF-8/JSON schema 1, size/count caps, duplicate/dependency/cycle rejection, per-manifest atomic acceptance, no raw content echoed), `CapabilityRegistry` (only registered+enabled+compatible+dependency-available resolve; immutable snapshots; serialized atomic reload/cancellation; privacy-minimized `capabilities` activity with failure isolation); `CapabilitiesPage` read-only browser with filter/reload/diagnostics/metadata-only cards; 20 registry tests + architecture guard (216 total NOVA tests); UI Automation verified valid manifest acceptance, malicious manifest rejection diagnostics, filter and reload; CIE unmodified |
 | F06 | Planning and execution pipeline | P0 | 3 | Not started | - |
 | F07 | Authorization and confirmations | P0 | 3 | Not started | - |
 | F08 | PowerShell automation host | P0 | 4 | Not started | - |
@@ -287,7 +309,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F29 | Update and packaging | P2 | 8 | Not started | Preflight `src/NOVA.App` MSIX publish verified (unsigned 60,226,900 bytes); signing, symbol packaging, clean-VM install/upgrade/rollback, packaged worker and support matrix remain |
 | F30 | Help, onboarding and capability discovery | P1 | 6 | Not started | - |
 
-**Feature total:** 30 - Done 7 (F01, F02, F03, F04, F17, F26, F28), In progress 0, Not started 23.
+**Feature total:** 30 - Done 8 (F01, F02, F03, F04, F05, F17, F26, F28), In progress 0, Not started 22.
 
 ---
 
@@ -728,10 +750,10 @@ No later phase is claimed yet.
 
 ## Phase 3 - Capability and security core (F05, F06, F07)
 
-**Status:** Not started
+**Status:** In progress (F05 Done 2026-12-22; F06/F07 Not started)
 **Roadmap gate:** End-to-end test proves deny-by-default and exact-plan confirmation.
 
-### F05 - Capability registry (P0)
+### F05 - Capability registry (P0) - Done (2026-12-22)
 Build: typed capability contracts and metadata (stable ID, version, display name,
 description, category, input/output schema, permissions, risk tier, enabled state,
 implementation kind, timeout, cancellation, idempotency, OS requirements, verification
@@ -740,6 +762,83 @@ validation; capability browser and diagnostics.
 Prove: schema validation, duplicate IDs, unknown version, disabled capability and
 malicious manifest tests.
 Acceptance: only registered, enabled, compatible capabilities can be resolved.
+
+Delivered:
+- `NOVA.Contracts.Capabilities.CapabilityContracts`: `CapabilityContract` limits and
+  schema/registry versions, risk (`ReadOnly`, `LowImpactWrite`, `Moderate`, `HighImpact`,
+  `Restricted`), implementation kind (`CSharp`, `PowerShell`, `Plugin`), parameter types
+  (`String`, `Boolean`, `Integer`), platform/architecture enums,
+  `CapabilityRuntimeEnvironment` (current process detection), compatibility requirement,
+  typed input/output descriptors, `CapabilityDescriptor`, `CapabilityRegistration`,
+  resolution status/result (`Resolved`, `NotFound`, `Disabled`, `VersionMismatch`,
+  `Incompatible`), manifest issue/load/snapshot models and `ICapabilityRegistry`
+  (`ManifestDirectory`, `Environment`, `Resolve`, `GetSnapshot`, `LoadManifestsAsync`).
+  No execution-named members or OS/process references.
+- `NOVA.Core.Capabilities.BuiltInCapabilityCatalog`: 7 enabled metadata entries aligned to
+  CIE's demo domain (`system.info.read`, `application.launch`, `system.shutdown`,
+  `file.search`, `file.delete`, `system.volume`, `communication.email.send`) with
+  category, typed bounded inputs/outputs, permissions, risk/confirmation, idempotency,
+  cancellation, timeout, logical implementation reference, Windows/`10.0.17763`/x64
+  compatibility and verification strategy. Metadata only; no adapter is bound.
+- `NOVA.Core.Capabilities.CapabilityValidator` + `CapabilityManifestLoader`: strict
+  manifest schema `"1"` loading from top-level `*.json` in `DataDirectory/capabilities`;
+  bounded files/capabilities/fields/inputs/outputs/permissions/dependencies; strict
+  UTF-8; unknown fields, comments, trailing commas and numeric enums rejected; reparse
+  points and >256 KiB files rejected; safe lowercase dot-separated IDs/permissions and
+  safe logical implementation references (no paths, commands or `..`); unique IDs within/
+  across manifests and against built-ins (built-ins never overridden); dependencies must
+  exist and be acyclic; non-read-only risk requires confirmation; `Restricted` must be
+  disabled; per-manifest atomic acceptance; diagnostics use bounded safe codes/messages/
+  source names and never echo raw manifest content.
+- `NOVA.Core.Capabilities.CapabilityRegistry`: validates built-ins at construction,
+  serializes reloads with a semaphore, swaps immutable snapshots atomically, preserves
+  the previous snapshot on cancellation, resolves only registered + enabled + runtime-
+  compatible capabilities whose dependencies recursively resolve, and records
+  privacy-minimized `capabilities` activity (`capabilities.registry.loaded`,
+  `capabilities.manifest.rejected`) with failures swallowed. No files are written and
+  nothing is executed.
+- `NOVA.App`: `AppServices` composes `Capabilities`, `CapabilitiesLoadResult` and
+  `ReloadCapabilitiesAsync()`, loading manifests at startup with safe fallback; new
+  `CapabilitiesPage` replaces the placeholder on the `capabilities` route with a
+  read-only summary, filter, reload action, InfoBar, issue card and per-capability cards
+  with accessible names and explicit metadata-only implementation wording.
+- Tests: `NOVA.Core.Tests.CapabilityRegistryTests` (20 tests) covers special cases below;
+  `ArchitectureBoundaryTests` adds a capability-contract no-execution-member guard.
+  Total NOVA tests **216 passed, 0 failed** (`NOVA.Language.Tests` 77, `NOVA.Core.Tests`
+  104, `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18).
+
+Completion evidence:
+- [x] Typed metadata contract, built-in registry, declarative manifest loading,
+      duplicate/dependency validation, capability browser and diagnostics implemented.
+- [x] Resolution tests prove only registered, enabled, compatible capabilities with
+      available dependencies resolve; unknown ID, version mismatch, disabled,
+      platform/min-version/architecture incompatible and dependency-unavailable cases
+      return typed failures with no descriptor.
+- [x] Schema validation, duplicate IDs, unknown version, disabled capability and
+      malicious manifest tests cover malformed/unknown-field/numeric-enum JSON,
+      unsupported schema, oversize/invalid-UTF-8 files, traversal IDs/references,
+      unconfirmed side-effect risk, enabled `Restricted`, invalid fields, unknown
+      dependencies and cycles; diagnostics never echo raw content.
+- [x] Read-only, accessible Capabilities browser verified by `winapp ui` UI Automation
+      on isolated data: valid manifest accepted, malicious manifest safely rejected with
+      diagnostics, filter narrowed to `demo.notes.list`, reload surfaced warning.
+- [x] Full local pipeline **PASS** (`C:\Temp\opencode\f05-verify.log`): pack 96/96;
+      Debug/Release builds 0 errors and 0 NOVA warnings (5 pre-existing CIE warnings);
+      NOVA tests **216 passed, 0 failed**; CIE **191 passed** unmodified; Spikes A-E
+      PASS; unsigned development MSIX publish; smoke 12/12; Pester 11/0;
+      PSScriptAnalyzer 0 findings across 8 files.
+- [x] Updated F05 plan/spec, `CAPABILITY_CONTRACT.md`, component boundaries, hybrid
+      architecture, observability, UX, test strategy, data/memory, security, README and
+      pack hashes; see evidence log.
+
+Acceptance: **MET** - only registered, enabled and runtime-compatible capabilities whose
+dependencies also resolve return metadata; no execution path exists. Limitations:
+metadata/registry only (F06 planning/execution and F07 authorization/confirmation tokens
+are next); built-in implementation references are logical identifiers with no bound
+adapter; one declared version per capability with no ranges/multi-version catalog;
+manifests are unsigned (F23 trust model open); no CLI capability surface yet (F22,
+decision 8 open); UI verification is automated UI Automation rather than a human
+Narrator/visual pass; local JSONL activity only.
 
 ### F06 - Planning and execution pipeline (P0)
 Build: plan DTOs; dependency resolver; preflight validator against the registry;
@@ -761,14 +860,15 @@ Acceptance: a confirmation applies only to the exact reviewed operation and cann
 replayed for changed parameters.
 
 ### Phase 3 exit gate
-- [ ] F05, F06, F07 complete by Definition of Done with acceptance evidence
+- [ ] F05, F06, F07 complete by Definition of Done with acceptance evidence (F05 Done
+      2026-12-22; F06 and F07 Not started)
 - [ ] Only registered, enabled, compatible capabilities resolve
 - [ ] No plan executes before preflight and authorization complete; verified results reported
 - [ ] Confirmation is exact-plan, single-use, non-replayable and expires/revokes safely
 - [ ] End-to-end test proves deny-by-default and exact-plan confirmation
 - [ ] Cross-cutting expectations recorded
 
-**Gate status:** NOT MET.
+**Gate status:** NOT MET - Phase 3 in progress (F05 Done; F06/F07 not started).
 
 ---
 
@@ -1401,3 +1501,24 @@ slice; keep commits, commands, test counts and limitations exact.
   unavailable` / "No learned phrases are active", recorded `learning.store.loadFailed`
   (`storageError`, `InvalidDataException`) and kept the shell usable. F17 **Done**;
   Phase 2 gate **MET** with recorded limitations.
+
+- **2026-12-22 - F05 completion verification (working tree based on `12fc608`).**
+  Full local pipeline `eng/verify-phase0.ps1 -WorkerPwsh C:\Temp\opencode\pwsh-7.6.11\pwsh.exe`
+  **PASS** (`C:\Temp\opencode\f05-verify.log`): pack 96/96; Debug/Release builds 0 errors,
+  0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **216 passed, 0 failed**
+  (`NOVA.Language.Tests` 77, `NOVA.Core.Tests` 104 = 6 navigation + 16 settings + 10
+  activity + 6 architecture + 16 language coordinator + 15 conversation + 15 vocabulary
+  learning + 20 capability registry, `NOVA.Spike.CapabilityBoundary.Tests` 17,
+  `NOVA.Spike.Persistence.Tests` 18); CIE **191 passed** unmodified; Spikes A-E PASS;
+  MSIX publish produced an unsigned development package (non-fatal `mspdbcmf.exe`
+  warning); Pester 11/0; PSScriptAnalyzer 0 findings across 8 files.
+  `eng/smoke-phase1.ps1`: 12/12 routes exit 0 with `window-loaded` and 12 `shell.start`
+  records (`C:\Temp\opencode\f05-smoke.log`). Capabilities `winapp ui` walkthrough on
+  isolated data (`C:\Temp\opencode\f05-uia\`): 7 built-in + 1 accepted manifest
+  (`demo.notes.list`) listed; malicious manifest (`../bad` id and path-like
+  implementation reference) rejected with 2 safe diagnostics and no raw content echoed;
+  filter `demo` narrowed to `demo.notes.list` showing PowerShell implementation metadata
+  labeled metadata only; `Reload manifests` reported the validation warning InfoBar;
+  `activity.jsonl` recorded `capabilities.registry.loaded` (counts only) and
+  `capabilities.manifest.rejected` (`demo.invalid.json`, `capability.invalid_id`, count 2).
+  F05 **Done**; Phase 3 in progress, gate **NOT MET** (F06/F07 not started).

@@ -57,3 +57,8 @@ Use project references, architecture tests, module manifest checks, static scrip
 - `NOVA.Language.CieLanguageService` maps CIE learning state and provides the approved-phrase bridge only for otherwise-unknown, non-question/negated/past/conditional utterances; even then it returns declarative intent hints/plans through the normal planner and never executes anything. `InterpretationMapper` builds learned plan/recognized envelopes without embedding raw phrase text.
 - `NOVA.App` composes one shared `CieLanguageService` in `AppServices`, loads `Vocabulary` at startup, and `AssistantPage` calls only `AppServices.Vocabulary`; it never touches CIE, `NOVA.Language`, process/PowerShell APIs or execution services. Architecture tests guard the contract and layer boundaries; CIE remains unmodified.
 
+## F05 capability registry mapping (2026-12-22)
+- `NOVA.Contracts.Capabilities` holds capability metadata, resolution results, manifest diagnostics/snapshot and `ICapabilityRegistry`; it exposes no execution-named members or OS/process references (enforced by `ArchitectureBoundaryTests`).
+- `NOVA.Core.Capabilities` holds the built-in metadata catalog, strict validator, declarative manifest loader and thread-safe `CapabilityRegistry`. Core depends only on `NOVA.Contracts` and its own activity abstraction; it never references CIE, PowerShell hosting or Windows adapters and never executes a capability.
+- `NOVA.App` composes `CapabilityRegistry` in `AppServices`, loads `DataDirectory/capabilities` at startup, and `CapabilitiesPage` (mapped to the Capabilities route) reads snapshots/load results only through `AppServices`/`ICapabilityRegistry`. The placeholder for that route was replaced; all other unimplemented routes still use `PlaceholderPage`.
+

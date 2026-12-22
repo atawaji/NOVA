@@ -1,9 +1,11 @@
 using NOVA.Contracts.Activity;
+using NOVA.Contracts.Capabilities;
 using NOVA.Contracts.Language;
 using NOVA.Contracts.Learning;
 using NOVA.Contracts.Navigation;
 using NOVA.Contracts.Settings;
 using NOVA.Core.Activity;
+using NOVA.Core.Capabilities;
 using NOVA.Core.Conversation;
 using NOVA.Core.Language;
 using NOVA.Core.Learning;
@@ -39,6 +41,12 @@ public static class AppServices
 
     /// <summary>Review-gated vocabulary learning service backed by the local learning database.</summary>
     public static VocabularyLearningService Vocabulary { get; private set; } = null!;
+
+    /// <summary>Read-only capability metadata registry loaded from built-ins and local manifests.</summary>
+    public static CapabilityRegistry Capabilities { get; private set; } = null!;
+
+    /// <summary>Outcome of the most recent capability manifest load.</summary>
+    public static CapabilityRegistryLoadResult CapabilitiesLoadResult { get; private set; } = null!;
 
     /// <summary>Outcome of the initial vocabulary learning database load.</summary>
     public static VocabularyPersistenceResult VocabularyLoadResult { get; private set; } = null!;
@@ -98,6 +106,32 @@ public static class AppServices
         }
 
         Activity = new ActivityService(Path.Combine(DataDirectory, "activity.jsonl"), Settings);
+        Capabilities = new CapabilityRegistry(Path.Combine(DataDirectory, "capabilities"), Activity);
+        try
+        {
+            CapabilitiesLoadResult = Capabilities.LoadManifestsAsync().GetAwaiter().GetResult();
+        }
+        catch (Exception)
+        {
+            var snapshot = Capabilities.GetSnapshot();
+            var builtInCount = snapshot.Entries.Count;
+            CapabilitiesLoadResult = new CapabilityRegistryLoadResult(
+                false,
+                builtInCount,
+                0,
+                builtInCount,
+                snapshot.Entries.Count(entry => !entry.IsEnabled),
+                0,
+                [
+                    new CapabilityManifestIssue(
+                        "capabilities.load_failed",
+                        CapabilityManifestIssueSeverity.Error,
+                        "registry",
+                        "Capability manifests could not be loaded.")
+                ],
+                "Capability manifests could not be loaded; built-in metadata is active.");
+        }
+
         var languageAdapter = CieLanguageService.CreateDefault();
         Language = new LanguageInterpretationService(
             languageAdapter,
@@ -172,6 +206,14 @@ public static class AppServices
             Actor: "user",
             TargetSummary: "application settings")).ConfigureAwait(false);
         return result;
+    }
+
+    /// <summary>Reloads declarative capability manifests and returns the outcome.</summary>
+    /// <returns>The load outcome.</returns>
+    public static async Task<CapabilityRegistryLoadResult> ReloadCapabilitiesAsync()
+    {
+        CapabilitiesLoadResult = await Capabilities.LoadManifestsAsync().ConfigureAwait(false);
+        return CapabilitiesLoadResult;
     }
 
     /// <summary>Builds a timestamped export path under the app data directory.</summary>

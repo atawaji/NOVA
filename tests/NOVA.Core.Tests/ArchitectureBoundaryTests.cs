@@ -109,6 +109,26 @@ public sealed class ArchitectureBoundaryTests
         }
     }
 
+    [Fact]
+    public void Capability_contracts_expose_no_execution_members()
+    {
+        var contractTypes = typeof(NOVA.Contracts.Capabilities.CapabilityDescriptor).Assembly.GetTypes()
+            .Where(type => type.Namespace == "NOVA.Contracts.Capabilities")
+            .ToArray();
+
+        Assert.NotEmpty(contractTypes);
+        foreach (var type in contractTypes)
+        {
+            foreach (var method in type.GetMethods(
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                Assert.False(
+                    ForbiddenExecutionMembers.Contains(method.Name),
+                    $"{type.Name}.{method.Name} looks like an execution entry point.");
+            }
+        }
+    }
+
     private static string FindRepositoryRoot()
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);
