@@ -2,6 +2,7 @@ using NOVA.Contracts.Activity;
 using NOVA.Contracts.Navigation;
 using NOVA.Contracts.Settings;
 using NOVA.Core.Activity;
+using NOVA.Core.Conversation;
 using NOVA.Core.Language;
 using NOVA.Core.Navigation;
 using NOVA.Core.Settings;
@@ -29,6 +30,9 @@ public static class AppServices
 
     /// <summary>Application language interpretation service (declarative results only).</summary>
     public static LanguageInterpretationService Language { get; private set; } = null!;
+
+    /// <summary>Assistant conversation service with in-memory session history and action cards.</summary>
+    public static ConversationService Conversation { get; private set; } = null!;
 
     /// <summary>Outcome of the initial settings load.</summary>
     public static SettingsLoadResult SettingsLoadResult { get; private set; } = null!;
@@ -88,6 +92,7 @@ public static class AppServices
         Language = new LanguageInterpretationService(
             CieLanguageService.CreateDefault(),
             Activity);
+        Conversation = new ConversationService(Language);
 
         RecordActivityAsync(new ActivityEventDraft(
             "shell",

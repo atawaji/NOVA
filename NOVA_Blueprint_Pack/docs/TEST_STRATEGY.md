@@ -124,3 +124,31 @@ Results:
 
 F04 coverage includes missing slots, invalid typed slots, ambiguity, negation, question-vs-command, follow-up in the correct session, question/topic-change abandonment of pending context, submit/cancel idempotence, idle expiry and resumption via `TimeProvider`, explicit abandon keeping the session usable, explicit correction clearing pending context, expiry before correction, adapter-failure recovery, privacy-safe activity (`language.session.expired`, `language.session.abandon`, `language.correct`, no raw text/slots/errors) and architecture boundaries. Limitations: correction does not mutate durable vocabulary (F17 owns approval and persistence); Assistant UI Automation walkthrough is automated rather than a human Narrator/visual pass; local JSONL activity only.
 
+## F02 test baseline (2026-12-22)
+Environment: same validated Windows x64 build `10.0.26300` host.
+
+Commands (from repository root):
+
+```powershell
+dotnet build NOVA.sln -c Debug
+dotnet build NOVA.sln -c Release
+dotnet test NOVA.sln -c Release --no-build
+dotnet test CIE/CIE.sln
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
+winapp ui inspect -a <pid> --depth 10
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>\pwsh.exe
+```
+
+Results:
+
+| Layer | Result |
+|---|---|
+| `dotnet build NOVA.sln` Debug/Release | 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings) |
+| `dotnet test NOVA.sln -c Release` | **167 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 64, `NOVA.Core.Tests` 68 (6 navigation, 16 settings, 10 activity, 5 architecture, 16 language coordinator, 15 conversation), `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
+| `eng/smoke-phase1.ps1` | 12/12 routes exited 0, wrote `window-loaded`, isolated data dir contained 12 `shell.start` records |
+| `winapp ui` F02 Assistant walkthrough | empty input rejected; clarification text-only reply; follow-up proposal card labeled NOT executed; abandon notice with session active; explicit correction entry + proposal; history retained across route navigation; reset cleared history |
+| Pester / PSScriptAnalyzer / pack | 11 passed / 0 failed; 0 findings across 8 PowerShell files; 96/96 pack hashes verified |
+
+F02 coverage includes message/history retention in memory (bounded 200-entry default, monotonic sequence, immutable snapshots, survives page navigation, cleared on reset/expiry/recycle), long-input rejection without content leakage, cancellation (pre-cancelled and mid-flight), empty/whitespace input, multiline and injection-like plain text, all six interpretation outcomes with text replies kept distinct from declarative action cards, concurrent turn serialization, explicit abandon/correction integration, timeout/adapter-failure recovery, privacy-safe activity/no durable transcript files, disposal lifecycle and architecture boundaries (no execution-named contract members; Core independent of CIE/process/PowerShell). Limitations: history is memory-only per session (durable memory is F16); progress is staged with an indeterminate bar rather than token streaming; UI verification is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
+

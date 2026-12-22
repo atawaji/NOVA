@@ -1,3 +1,5 @@
+using System.Reflection;
+using NOVA.Contracts.Conversation;
 using Xunit;
 
 namespace NOVA.Core.Tests;
@@ -13,6 +15,12 @@ public sealed class ArchitectureBoundaryTests
         "PowerShell.Create",
         "RunspaceFactory"
     ];
+
+    private static readonly HashSet<string> ForbiddenExecutionMembers = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Execute", "ExecuteAsync", "Start", "StartAsync", "Launch",
+        "Invoke", "InvokeAsync", "Run", "RunAsync", "Spawn", "Kill", "Shell"
+    };
 
     [Fact]
     public void CoreAndContractsDoNotReferenceProcessOrPowerShellApis()
@@ -79,6 +87,26 @@ public sealed class ArchitectureBoundaryTests
         Assert.DoesNotContain("PowerShell", project, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("System.Diagnostics.Process", project, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Microsoft.WindowsAppSDK", project, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void Conversation_contracts_expose_no_execution_members()
+    {
+        var contractTypes = typeof(ConversationSnapshot).Assembly.GetTypes()
+            .Where(type => type.Namespace == "NOVA.Contracts.Conversation")
+            .ToArray();
+
+        Assert.NotEmpty(contractTypes);
+        foreach (var type in contractTypes)
+        {
+            foreach (var method in type.GetMethods(
+                BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                Assert.False(
+                    ForbiddenExecutionMembers.Contains(method.Name),
+                    $"{type.Name}.{method.Name} looks like an execution entry point.");
+            }
+        }
     }
 
     private static string FindRepositoryRoot()

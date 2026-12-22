@@ -6,13 +6,15 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
-    <ScrollViewer>
+    <ScrollViewer
+        HorizontalScrollMode="Disabled"
+        HorizontalScrollBarVisibility="Disabled">
         <StackPanel Padding="24" Spacing="16">
             <StackPanel Spacing="4">
                 <TextBlock Style="{StaticResource NovaPageTitleStyle}" Text="Assistant" />
                 <TextBlock
                     Style="{StaticResource NovaSecondaryTextStyle}"
-                    Text="Language interpretation preview powered by the deterministic Custom Intent Engine. NOVA shows structured interpretations and declarative proposals only; nothing is executed from this page. Clarifications can be answered, abandoned or explicitly corrected, and idle conversation context expires." />
+                    Text="Text-first offline conversation surface powered by the deterministic Custom Intent Engine. Replies are clearly separated from proposed operations, which are structured action cards marked NOT executed. Conversation history is session-scoped and in memory only; clarifications can be answered, abandoned or corrected, and idle context expires." />
             </StackPanel>
 
             <InfoBar
@@ -21,26 +23,51 @@
                 IsOpen="False" />
 
             <Border Style="{StaticResource NovaCardStyle}">
-                <StackPanel Spacing="12">
-                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Interpret a request" />
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Conversation history" />
+                    <ScrollViewer
+                        x:Name="ConversationScrollViewer"
+                        MinHeight="160"
+                        MaxHeight="360"
+                        AutomationProperties.Name="Conversation history"
+                        HorizontalScrollMode="Disabled"
+                        HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel
+                            x:Name="ConversationPanel"
+                            Spacing="10" />
+                    </ScrollViewer>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Message composer" />
                     <TextBox
                         x:Name="InputBox"
                         AutomationProperties.Name="Message input"
                         AcceptsReturn="True"
-                        Header="Request text or clarification answer"
+                        Header="Message"
                         MinHeight="80"
-                        PlaceholderText="For example: open notepad"
+                        PlaceholderText="Type a request, clarification answer or correction..."
                         TextWrapping="Wrap" />
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <Button
-                            x:Name="InterpretButton"
-                            AutomationProperties.Name="Interpret request"
-                            Click="OnInterpretClick"
-                            Content="Interpret"
+                            x:Name="SendButton"
+                            AutomationProperties.Name="Send message"
+                            Click="OnSendClick"
+                            Content="Send"
                             Style="{StaticResource AccentButtonStyle}" />
                         <Button
+                            x:Name="CancelButton"
+                            AutomationProperties.Name="Cancel interpretation"
+                            Click="OnCancelClick"
+                            Content="Cancel"
+                            IsEnabled="False" />
+                    </StackPanel>
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
                             x:Name="CorrectButton"
-                            AutomationProperties.Name="Interpret text as an explicit correction"
+                            AutomationProperties.Name="Send explicit correction"
                             Click="OnCorrectClick"
                             Content="Correct request" />
                         <Button
@@ -55,43 +82,25 @@
                             Click="OnResetClick"
                             Content="Reset session" />
                     </StackPanel>
+                    <StackPanel
+                        x:Name="ProgressPanel"
+                        Orientation="Horizontal"
+                        Spacing="8"
+                        Visibility="Collapsed">
+                        <ProgressBar
+                            x:Name="ProgressBar"
+                            Width="120"
+                            IsIndeterminate="True"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            x:Name="ProgressText"
+                            AutomationProperties.LiveSetting="Polite"
+                            TextWrapping="Wrap"
+                            VerticalAlignment="Center" />
+                    </StackPanel>
                     <TextBlock
                         x:Name="SessionStatusText"
                         AutomationProperties.LiveSetting="Polite"
-                        Style="{StaticResource NovaSecondaryTextStyle}"
-                        Text="No conversation session yet." />
-                </StackPanel>
-            </Border>
-
-            <Border
-                x:Name="ResultCard"
-                Style="{StaticResource NovaCardStyle}"
-                Visibility="Collapsed">
-                <StackPanel Spacing="10">
-                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Interpretation result" />
-                    <TextBlock
-                        x:Name="OutcomeText"
-                        AutomationProperties.LiveSetting="Polite"
-                        FontWeight="SemiBold"
-                        TextWrapping="Wrap" />
-                    <TextBlock x:Name="IntentText" TextWrapping="Wrap" />
-                    <TextBlock x:Name="ConfidenceText" Style="{StaticResource NovaSecondaryTextStyle}" />
-                    <TextBlock
-                        x:Name="PromptHeaderText"
-                        AutomationProperties.LiveSetting="Polite"
-                        FontWeight="SemiBold"
-                        TextWrapping="Wrap" />
-                    <TextBlock x:Name="PromptText" TextWrapping="Wrap" />
-                    <TextBlock x:Name="PromptOptionsText" TextWrapping="Wrap" />
-                    <TextBlock x:Name="SlotsText" TextWrapping="Wrap" />
-                    <TextBlock
-                        x:Name="ProposalText"
-                        TextWrapping="Wrap" />
-                    <TextBlock
-                        x:Name="ExplanationText"
-                        Style="{StaticResource NovaSecondaryTextStyle}" />
-                    <TextBlock
-                        x:Name="SessionIdText"
                         Style="{StaticResource NovaSecondaryTextStyle}" />
                 </StackPanel>
             </Border>

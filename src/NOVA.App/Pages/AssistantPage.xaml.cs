@@ -1,129 +1,222 @@
+using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Navigation;
+using NOVA.Contracts.Conversation;
 using NOVA.Contracts.Language;
+using NOVA.Core.Conversation;
 using NOVA.Services;
 
 namespace NOVA.Pages;
 
 /// <summary>
-/// Assistant language interpretation and dialogue surface. It sends text through
-/// the application language service, renders structured outcomes, prompts,
-/// validation feedback, slots and any declarative plan proposal, and supports
-/// abandoning a pending clarification, explicit corrections and session reset.
-/// It never executes an operation.
+/// Text-first Assistant conversation surface. It calls only NOVA application
+/// services, renders session-scoped history with clearly separated assistant
+/// text replies and structured proposed-operation cards, exposes an input
+/// composer, progress status and cancellation, and supports explicit abandon,
+/// correction and session reset. Proposed operations are never executed here.
 /// </summary>
 public sealed partial class AssistantPage : Page
 {
-    private bool _hasPendingQuestion;
+    private ConversationSnapshot _snapshot = new(
+        null,
+        Array.Empty<ConversationEntry>(),
+        false,
+        ConversationService.DefaultMaxEntries);
     private bool _busy;
-    private string? _currentSessionId;
+    private CancellationTokenSource? _requestCts;
 
-    /// <summary>Initializes the assistant interpretation page.</summary>
+    /// <summary>Initializes the assistant conversation page.</summary>
     public AssistantPage()
     {
         InitializeComponent();
-        SessionStatusText.Text = BuildIdleStatusText();
-        UpdateAbandonButton();
+        RenderSnapshot(AppServices.Conversation.GetSnapshot());
     }
 
-    private async void OnInterpretClick(object sender, RoutedEventArgs e)
+    /// <inheritdoc />
+    protected override void OnNavigatedTo(NavigationEventArgs e)
     {
-        await RunInterpretationAsync(isCorrection: false);
+        base.OnNavigatedTo(e);
+        try
+        {
+            RenderSnapshot(AppServices.Conversation.GetSnapshot());
+        }
+        catch (Exception)
+        {
+            ShowMessage(
+                "Conversation unavailable",
+                "The session conversation history could not be loaded. No action was taken.",
+                InfoBarSeverity.Error);
+        }
+    }
+
+    private async void OnSendClick(object sender, RoutedEventArgs e)
+    {
+        await RunTurnAsync(isCorrection: false);
     }
 
     private async void OnCorrectClick(object sender, RoutedEventArgs e)
     {
-        await RunInterpretationAsync(isCorrection: true);
+        await RunTurnAsync(isCorrection: true);
     }
 
-    private async Task RunInterpretationAsync(bool isCorrection)
+    private async Task RunTurnAsync(bool isCorrection)
     {
+        if (_busy)
+        {
+            return;
+        }
+
         var input = InputBox.Text ?? string.Empty;
         if (string.IsNullOrWhiteSpace(input))
         {
-            ShowMessage("Enter a request", "Type a request such as \"open notepad\" before interpreting.", InfoBarSeverity.Informational);
+            ShowMessage(
+                "Enter a message",
+                "Type a message before sending. Empty input is not sent to the language engine.",
+                InfoBarSeverity.Informational);
+            InputBox.Focus(FocusState.Programmatic);
+            return;
+        }
+
+        using var cts = new CancellationTokenSource();
+        _requestCts = cts;
+        SetBusy(true, cancellable: true);
+        ProgressText.Text = "Preparing request...";
+
+        try
+        {
+            var progress = new Progress<ConversationProgress>(OnProgress);
+            var turn = isCorrection
+                ? await AppServices.Conversation.SendCorrectionAsync(input, progress, cts.Token)
+                : await AppServices.Conversation.SendAsync(input, progress, cts.Token);
+
+            RenderSnapshot(turn.Snapshot);
+            var result = turn.Interaction;
+            if (result.Success && result.Envelope is not null)
+            {
+                InputBox.Text = string.Empty;
+                var hasProposal = result.Envelope.Outcome == LanguageOutcome.ReadyForPlanning
+                    && result.Envelope.ProposedPlan is not null;
+                var message = hasProposal
+                    ? "A proposed operation card was added below and clearly marked NOT executed."
+                    : "A text reply was added below; no operation was proposed.";
+                if (result.IsCorrection)
+                {
+                    message = "Correction applied to the conversation. " + message;
+                }
+
+                if (result.SessionExpired)
+                {
+                    message = "The previous conversation context expired after inactivity and a new session started. " + message;
+                }
+
+                ShowMessage(result.IsCorrection ? "Correction interpreted" : "Reply ready", message, InfoBarSeverity.Success);
+            }
+            else
+            {
+                var (title, severity) = result.Status switch
+                {
+                    LanguageInteractionStatus.Cancelled => ("Request cancelled", InfoBarSeverity.Informational),
+                    LanguageInteractionStatus.InvalidInput => ("Message not sent", InfoBarSeverity.Warning),
+                    LanguageInteractionStatus.TimedOut => ("Interpretation timed out", InfoBarSeverity.Warning),
+                    _ => ("Interpretation failed", InfoBarSeverity.Warning)
+                };
+                var message = result.Message ?? "No reply was added to the conversation.";
+                if (result.SessionReset)
+                {
+                    message = "The conversation session was reset. " + message;
+                }
+
+                if (result.SessionExpired)
+                {
+                    message = "The previous conversation context expired. " + message;
+                }
+
+                ShowMessage(title, message, severity);
+            }
+        }
+        catch (Exception)
+        {
+            ShowMessage(
+                "Conversation unavailable",
+                "The conversation service could not complete the request. No action was taken.",
+                InfoBarSeverity.Error);
+        }
+        finally
+        {
+            if (ReferenceEquals(_requestCts, cts))
+            {
+                _requestCts = null;
+            }
+
+            SetBusy(false);
+        }
+    }
+
+    private void OnProgress(ConversationProgress progress)
+    {
+        if (!_busy || string.IsNullOrWhiteSpace(progress.Message))
+        {
+            return;
+        }
+
+        ProgressText.Text = progress.Message;
+    }
+
+    private void OnCancelClick(object sender, RoutedEventArgs e)
+    {
+        if (_requestCts is null || _requestCts.IsCancellationRequested)
+        {
+            return;
+        }
+
+        _requestCts.Cancel();
+        CancelButton.IsEnabled = false;
+        ProgressText.Text = "Cancellation requested...";
+    }
+
+    private async void OnAbandonClick(object sender, RoutedEventArgs e)
+    {
+        if (_busy)
+        {
             return;
         }
 
         SetBusy(true);
         try
         {
-            var result = isCorrection
-                ? await AppServices.Language.InterpretCorrectionAsync(input)
-                : await AppServices.Language.InterpretAsync(input);
-            RenderResult(result);
-        }
-        catch (Exception)
-        {
-            ShowMessage(
-                "Interpretation failed",
-                "The language service is unavailable. No action was taken.",
-                InfoBarSeverity.Error);
-        }
-        finally
-        {
-            SetBusy(false);
-        }
-    }
-
-    private async void OnAbandonClick(object sender, RoutedEventArgs e)
-    {
-        SetBusy(true);
-        try
-        {
-            var result = await AppServices.Language.AbandonPendingAsync();
-            if (result.SessionReset)
+            var outcome = await AppServices.Conversation.AbandonPendingAsync();
+            RenderSnapshot(outcome.Snapshot);
+            var action = outcome.Action;
+            if (action.Status == LanguageSessionActionStatus.Abandoned)
             {
-                _currentSessionId = null;
-            }
-
-            if (result.SessionReset || result.SessionExpired)
-            {
-                _hasPendingQuestion = false;
-            }
-
-            if (result.Status == LanguageSessionActionStatus.Abandoned)
-            {
-                _hasPendingQuestion = false;
-                PromptHeaderText.Text = "Clarification abandoned";
-                PromptText.Text = "No pending clarification. Enter a new request or reset the session.";
-                PromptOptionsText.Text = string.Empty;
-                PromptOptionsText.Visibility = Visibility.Collapsed;
-                SessionStatusText.Text = BuildActiveStatusText();
                 ShowMessage(
                     "Clarification abandoned",
-                    result.Message ?? "The pending clarification was abandoned.",
+                    action.Message ?? "The pending clarification was abandoned; the session remains active.",
                     InfoBarSeverity.Informational);
             }
-            else if (result.Success)
+            else if (action.Success)
             {
-                _hasPendingQuestion = false;
-                if (result.SessionExpired)
-                {
-                    SessionStatusText.Text = "The previous conversation context expired. " + BuildIdleStatusText();
-                }
-
                 ShowMessage(
                     "Nothing to abandon",
-                    result.Message ?? "There is no pending clarification to abandon.",
+                    action.Message ?? "There is no pending clarification to abandon.",
                     InfoBarSeverity.Informational);
             }
             else
             {
-                if (result.SessionReset)
-                {
-                    SessionStatusText.Text = "The previous conversation session was reset. " + BuildIdleStatusText();
-                }
-
                 ShowMessage(
                     "Abandon failed",
-                    result.Message ?? "The pending clarification could not be abandoned.",
+                    action.Message ?? "The pending clarification could not be abandoned.",
                     InfoBarSeverity.Warning);
             }
         }
         catch (Exception)
         {
-            ShowMessage("Abandon failed", "The clarification could not be abandoned. No action was taken.", InfoBarSeverity.Error);
+            ShowMessage(
+                "Abandon failed",
+                "The pending clarification could not be abandoned. No action was taken.",
+                InfoBarSeverity.Error);
         }
         finally
         {
@@ -133,22 +226,27 @@ public sealed partial class AssistantPage : Page
 
     private async void OnResetClick(object sender, RoutedEventArgs e)
     {
+        if (_busy)
+        {
+            return;
+        }
+
         SetBusy(true);
         try
         {
-            await AppServices.Language.ResetSessionAsync();
-            _hasPendingQuestion = false;
-            _currentSessionId = null;
-            ResultCard.Visibility = Visibility.Collapsed;
-            SessionStatusText.Text = BuildIdleStatusText();
+            var snapshot = await AppServices.Conversation.ResetAsync();
+            RenderSnapshot(snapshot);
             ShowMessage(
                 "Session reset",
-                "The next interpretation starts a fresh conversation session.",
+                "The conversation history was cleared and the next message starts a fresh session.",
                 InfoBarSeverity.Informational);
         }
         catch (Exception)
         {
-            ShowMessage("Reset failed", "The conversation session could not be reset.", InfoBarSeverity.Error);
+            ShowMessage(
+                "Reset failed",
+                "The conversation session and history could not be reset.",
+                InfoBarSeverity.Error);
         }
         finally
         {
@@ -156,171 +254,251 @@ public sealed partial class AssistantPage : Page
         }
     }
 
-    private void RenderResult(LanguageInteractionResult result)
-    {
-        if (result.Success && result.Envelope is not null)
-        {
-            RenderEnvelope(result.Envelope);
-            var message = result.Envelope.Outcome == LanguageOutcome.ReadyForPlanning
-                ? "A declarative proposal was produced. It is not an action and nothing was executed."
-                : "The request was interpreted without proposing an operation.";
-            if (result.IsCorrection)
-            {
-                message = "Correction applied to the conversation context. " + message;
-            }
-
-            if (result.SessionExpired)
-            {
-                message = "The previous conversation context expired after inactivity and a new session started. " + message;
-            }
-
-            ShowMessage(
-                result.IsCorrection ? "Correction interpreted" : "Interpretation complete",
-                message,
-                InfoBarSeverity.Success);
-            return;
-        }
-
-        if (result.SessionReset || result.SessionExpired)
-        {
-            _hasPendingQuestion = false;
-            _currentSessionId = null;
-            SessionStatusText.Text = result.SessionReset
-                ? "The previous conversation session was reset. " + BuildIdleStatusText()
-                : "The previous conversation context expired. " + BuildIdleStatusText();
-        }
-
-        var failureMessage = result.Message ?? "The request could not be interpreted.";
-        if (result.SessionExpired)
-        {
-            failureMessage = "The previous context expired after inactivity. " + failureMessage;
-        }
-
-        ShowMessage("Interpretation failed", failureMessage, InfoBarSeverity.Warning);
-    }
-
-    private void SetBusy(bool busy)
+    private void SetBusy(bool busy, bool cancellable = false)
     {
         _busy = busy;
-        InterpretButton.IsEnabled = !busy;
+        SendButton.IsEnabled = !busy;
         CorrectButton.IsEnabled = !busy;
         ResetButton.IsEnabled = !busy;
         InputBox.IsEnabled = !busy;
+        CancelButton.IsEnabled = busy && cancellable;
+        ProgressPanel.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
+        ProgressBar.IsIndeterminate = busy;
+        if (!busy)
+        {
+            ProgressText.Text = string.Empty;
+        }
+
         UpdateAbandonButton();
     }
 
     private void UpdateAbandonButton()
     {
-        AbandonButton.IsEnabled = !_busy && _hasPendingQuestion;
+        AbandonButton.IsEnabled = !_busy && _snapshot.HasPendingQuestion;
     }
 
-    private void RenderEnvelope(InterpretationEnvelope envelope)
+    private void RenderSnapshot(ConversationSnapshot snapshot)
     {
-        _currentSessionId = envelope.SessionId;
-        _hasPendingQuestion = envelope.Outcome is LanguageOutcome.NeedsClarification or LanguageOutcome.NeedsDisambiguation;
-        UpdateAbandonButton();
+        _snapshot = snapshot;
+        ConversationPanel.Children.Clear();
 
-        OutcomeText.Text = $"Outcome: {envelope.Outcome}  \u2022  Move: {envelope.Move}";
-        IntentText.Text = string.IsNullOrWhiteSpace(envelope.IntentId)
-            ? "Intent: none resolved"
-            : $"Intent: {envelope.IntentName} ({envelope.IntentId})";
-        ConfidenceText.Text = $"Confidence: {envelope.Confidence.Level} ({envelope.Confidence.Score:0.00})";
-
-        RenderPrompt(envelope);
-
-        if (envelope.Slots.Count == 0)
+        if (snapshot.Entries.Count == 0)
         {
-            SlotsText.Text = "Slots: none collected";
+            ConversationPanel.Children.Add(CreateSecondaryText(
+                "No conversation history yet. Send a message to start an offline session. "
+                + "Assistant text replies and proposed operation cards appear here; proposed operations are never executed from this page."));
         }
         else
         {
-            var slots = envelope.Slots.Values
-                .OrderBy(slot => slot.Name, StringComparer.OrdinalIgnoreCase)
-                .Select(slot =>
-                {
-                    var value = slot.IsValid
-                        ? slot.Normalized ?? slot.Raw
-                        : $"{slot.Raw} (invalid: {slot.Error ?? "validation failed"})";
-                    return $"{slot.Name} ({slot.TypeName}) = {value}";
-                });
-            SlotsText.Text = $"Slots: {string.Join("; ", slots)}";
-        }
-
-        ProposalText.Text = BuildProposalText(envelope);
-        ExplanationText.Text = $"Explanation: {envelope.Explanation}";
-        SessionIdText.Text =
-            $"Session: {envelope.SessionId}  \u2022  Correlation: {envelope.CorrelationId}  \u2022  Schema: v{envelope.SchemaVersion}";
-
-        SessionStatusText.Text = _hasPendingQuestion
-            ? $"Session {envelope.SessionId} is awaiting your answer. Reply in the same box, apply a correction, or abandon the clarification. Context expires after {FormatIdleTimeout()} idle."
-            : BuildActiveStatusText();
-        ResultCard.Visibility = Visibility.Visible;
-    }
-
-    private void RenderPrompt(InterpretationEnvelope envelope)
-    {
-        PromptHeaderText.Text = envelope.Outcome switch
-        {
-            LanguageOutcome.NeedsClarification => "Clarification needed",
-            LanguageOutcome.NeedsDisambiguation => "Choose an option",
-            LanguageOutcome.Rejected => "Request rejected",
-            LanguageOutcome.ReadyForPlanning => "Ready for planning (proposal only)",
-            LanguageOutcome.Recognized => "Recognized, not an action",
-            _ => "No matching intent"
-        };
-
-        if (envelope.Prompt is null)
-        {
-            PromptText.Text = envelope.Move == DialogueMove.Rejected
-                ? "No action will be taken."
-                : "Prompt: none";
-            PromptOptionsText.Text = string.Empty;
-            PromptOptionsText.Visibility = Visibility.Collapsed;
-            return;
-        }
-
-        if (envelope.Move == DialogueMove.AskForSlot)
-        {
-            var slotName = string.IsNullOrWhiteSpace(envelope.Prompt.SlotName)
-                ? "value"
-                : envelope.Prompt.SlotName;
-            var promptText = $"Question ({slotName}): {envelope.Prompt.Text}";
-            if (!string.IsNullOrWhiteSpace(envelope.Prompt.SlotName)
-                && envelope.Slots.TryGetValue(envelope.Prompt.SlotName, out var slotSnapshot)
-                && !slotSnapshot.IsValid)
+            foreach (var entry in snapshot.Entries)
             {
-                var error = string.IsNullOrWhiteSpace(slotSnapshot.Error)
-                    ? "The supplied value was not valid."
-                    : slotSnapshot.Error;
-                promptText += $" Validation: {error}";
+                ConversationPanel.Children.Add(CreateEntryCard(entry));
             }
-
-            PromptText.Text = promptText;
-            PromptOptionsText.Text = string.Empty;
-            PromptOptionsText.Visibility = Visibility.Collapsed;
         }
-        else if (envelope.Move == DialogueMove.Disambiguate && envelope.Prompt.Options.Count > 0)
+
+        SessionStatusText.Text = BuildStatusText(snapshot);
+        UpdateAbandonButton();
+    }
+
+    private static Border CreateEntryCard(ConversationEntry entry)
+    {
+        var content = new StackPanel { Spacing = 6 };
+        string accessibleName;
+
+        switch (entry.Kind)
         {
-            PromptText.Text = envelope.Prompt.Text;
-            var options = string.Join(", ", envelope.Prompt.Options.Select(option => option.Name));
-            PromptOptionsText.Text = $"Options: {options}. Reply with a phrase that clearly matches one option.";
-            PromptOptionsText.Visibility = Visibility.Visible;
+            case ConversationEntryKind.UserMessage:
+                var userRole = entry.IsCorrection ? "You (explicit correction)" : "You";
+                content.Children.Add(CreateRoleLabel(userRole));
+                content.Children.Add(CreateBodyText(entry.Text ?? string.Empty));
+                accessibleName = $"{userRole}: {AccessiblePreview(entry.Text)}";
+                break;
+
+            case ConversationEntryKind.AssistantReply:
+                content.Children.Add(CreateRoleLabel("NOVA reply — text reply only"));
+                content.Children.Add(CreateBodyText(entry.Text ?? string.Empty));
+                accessibleName = $"NOVA text reply: {AccessiblePreview(entry.Text)}";
+                break;
+
+            case ConversationEntryKind.ProposedOperation:
+                content.Children.Add(CreateRoleLabel("Proposed operation — NOT executed"));
+                content.Children.Add(CreateSecondaryText(
+                    "This structured action card is a declarative proposal only. It is not approved or validated; "
+                    + "capability registry validation, authorization and exact-plan confirmation are required before anything can run."));
+                if (entry.ActionCard is not null)
+                {
+                    AppendActionCardDetails(content, entry.ActionCard);
+                }
+                else
+                {
+                    content.Children.Add(CreateSecondaryText("No action card details were supplied."));
+                }
+
+                accessibleName = entry.ActionCard is null
+                    ? "Proposed operation, NOT executed"
+                    : $"Proposed operation, NOT executed, {entry.ActionCard.Steps.Count} step(s), status {entry.ActionCard.Status}";
+                break;
+
+            case ConversationEntryKind.Notice:
+                content.Children.Add(CreateRoleLabel("Session notice"));
+                content.Children.Add(CreateBodyText(entry.Text ?? string.Empty));
+                accessibleName = $"Session notice: {AccessiblePreview(entry.Text)}";
+                break;
+
+            default:
+                content.Children.Add(CreateRoleLabel("Conversation entry"));
+                content.Children.Add(CreateBodyText(entry.Text ?? string.Empty));
+                accessibleName = "Conversation entry";
+                break;
+        }
+
+        var card = new Border
+        {
+            Style = (Style)Application.Current.Resources["NovaCardStyle"],
+            Child = content
+        };
+        if (entry.Kind == ConversationEntryKind.ProposedOperation)
+        {
+            card.BorderThickness = new Thickness(2);
+        }
+
+        AutomationProperties.SetName(card, accessibleName);
+        return card;
+    }
+
+    private static void AppendActionCardDetails(StackPanel content, ConversationActionCard card)
+    {
+        var intentLabel = !string.IsNullOrWhiteSpace(card.IntentName)
+            ? card.IntentName
+            : card.IntentId ?? "unknown";
+        content.Children.Add(CreateSecondaryText(
+            $"Proposal {card.ProposalId}  •  Status {card.Status}  •  Confidence {card.Confidence:0.00}  •  Intent {intentLabel}"));
+
+        if (card.Steps.Count == 0)
+        {
+            content.Children.Add(CreateSecondaryText("No proposed steps were supplied."));
         }
         else
         {
-            PromptText.Text = envelope.Prompt.Text;
-            PromptOptionsText.Text = string.Empty;
-            PromptOptionsText.Visibility = Visibility.Collapsed;
+            for (var index = 0; index < card.Steps.Count; index++)
+            {
+                var step = card.Steps[index];
+                content.Children.Add(new TextBlock
+                {
+                    Text = $"Step {index + 1}: {step.CapabilityId}",
+                    FontWeight = FontWeights.SemiBold,
+                    TextWrapping = TextWrapping.Wrap
+                });
+                content.Children.Add(CreateSecondaryText($"Parameters: {FormatParameters(step.Parameters)}"));
+                if (step.Dependencies.Count > 0)
+                {
+                    content.Children.Add(CreateSecondaryText($"Dependencies: {string.Join(", ", step.Dependencies)}"));
+                }
+
+                var claims = new List<string>();
+                if (!string.IsNullOrWhiteSpace(step.ClaimedPermission))
+                {
+                    claims.Add($"claimed permission {step.ClaimedPermission}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(step.ClaimedRisk))
+                {
+                    claims.Add($"claimed risk {step.ClaimedRisk}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(step.Precondition))
+                {
+                    claims.Add($"precondition {step.Precondition}");
+                }
+
+                if (!string.IsNullOrWhiteSpace(step.ExpectedOutcome))
+                {
+                    claims.Add($"expected outcome {step.ExpectedOutcome}");
+                }
+
+                if (claims.Count > 0)
+                {
+                    content.Children.Add(CreateSecondaryText(
+                        $"Claims from language configuration (not trusted): {string.Join("; ", claims)}."));
+                }
+            }
         }
+
+        if (card.MissingInformation.Count > 0)
+        {
+            content.Children.Add(CreateSecondaryText($"Missing information: {string.Join("; ", card.MissingInformation)}"));
+        }
+
+        if (card.Warnings.Count > 0)
+        {
+            content.Children.Add(CreateSecondaryText($"Warnings: {string.Join("; ", card.Warnings)}"));
+        }
+
+        content.Children.Add(CreateSecondaryText(
+            "NOT executed. Nothing has run, and this card is not proof of permission, risk or validation."));
     }
 
-    private static string BuildIdleStatusText() =>
-        $"No conversation session yet. Context expires after {FormatIdleTimeout()} idle.";
+    private static string FormatParameters(IReadOnlyDictionary<string, string?> parameters)
+    {
+        if (parameters.Count == 0)
+        {
+            return "none";
+        }
 
-    private string BuildActiveStatusText() =>
-        _currentSessionId is null
-            ? BuildIdleStatusText()
-            : $"Session {_currentSessionId} is active. Enter a new request, correct it, or reset the session. Context expires after {FormatIdleTimeout()} idle.";
+        var parts = parameters
+            .OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
+            .Select(pair => $"{pair.Key}={pair.Value ?? "(none)"}");
+        return string.Join(", ", parts);
+    }
+
+    private static TextBlock CreateRoleLabel(string text) => new()
+    {
+        Text = text,
+        FontWeight = FontWeights.SemiBold,
+        TextWrapping = TextWrapping.Wrap
+    };
+
+    private static TextBlock CreateBodyText(string text) => new()
+    {
+        Text = text,
+        TextWrapping = TextWrapping.Wrap,
+        IsTextSelectionEnabled = true
+    };
+
+    private static TextBlock CreateSecondaryText(string text) => new()
+    {
+        Text = text,
+        TextWrapping = TextWrapping.Wrap,
+        Style = (Style)Application.Current.Resources["NovaSecondaryTextStyle"]
+    };
+
+    private static string AccessiblePreview(string? text)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return "(empty)";
+        }
+
+        var normalized = text.ReplaceLineEndings(" ");
+        return normalized.Length <= 160 ? normalized : normalized[..160] + "...";
+    }
+
+    private string BuildStatusText(ConversationSnapshot snapshot)
+    {
+        var idleTimeout = FormatIdleTimeout();
+        if (snapshot.SessionId is null)
+        {
+            return $"No conversation session yet. History is session-scoped and kept in memory only; context expires after {idleTimeout} idle.";
+        }
+
+        if (snapshot.HasPendingQuestion)
+        {
+            return $"Session {snapshot.SessionId} is awaiting your answer. Reply below, send a correction, or abandon the clarification. History is in memory only and expires after {idleTimeout} idle.";
+        }
+
+        var entryLabel = snapshot.Entries.Count == 1 ? "entry" : "entries";
+        return $"Session {snapshot.SessionId} is active with {snapshot.Entries.Count} history {entryLabel}. Send a message, correct it, or reset the session. History is in memory only and expires after {idleTimeout} idle.";
+    }
 
     private static string FormatIdleTimeout()
     {
@@ -336,45 +514,6 @@ public sealed partial class AssistantPage : Page
         }
 
         return $"{Math.Max(1, Math.Round(timeout.TotalSeconds)):0} seconds";
-    }
-
-    private static string BuildProposalText(InterpretationEnvelope envelope)
-    {
-        if (envelope.ProposedPlan is null)
-        {
-            return envelope.Outcome == LanguageOutcome.ReadyForPlanning
-                ? "Proposed operation: none supplied."
-                : "Proposed operation: none. No action will be taken.";
-        }
-
-        var plan = envelope.ProposedPlan;
-        var lines = new List<string>
-        {
-            $"Proposed operation (NOT executed): {plan.Steps.Count} step(s), status {plan.Status}, confidence {plan.Confidence:0.00}."
-        };
-
-        foreach (var step in plan.Steps)
-        {
-            var parameters = step.Parameters.Count == 0
-                ? "no parameters"
-                : string.Join(", ", step.Parameters.Select(pair => $"{pair.Key}={pair.Value}"));
-            var claims = new List<string>();
-            if (!string.IsNullOrWhiteSpace(step.Permission))
-            {
-                claims.Add($"claimed permission {step.Permission}");
-            }
-
-            if (!string.IsNullOrWhiteSpace(step.Risk))
-            {
-                claims.Add($"claimed risk {step.Risk}");
-            }
-
-            var claimText = claims.Count == 0 ? string.Empty : $" ({string.Join(", ", claims)})";
-            lines.Add($"Step: {step.CapabilityId} [{parameters}]{claimText}");
-        }
-
-        lines.Add("These claims come from language configuration and are not trusted. Capability registry validation, authorization and exact-plan confirmation are required before anything can run; that pipeline is not available yet.");
-        return string.Join(Environment.NewLine, lines);
     }
 
     private void ShowMessage(string title, string message, InfoBarSeverity severity)

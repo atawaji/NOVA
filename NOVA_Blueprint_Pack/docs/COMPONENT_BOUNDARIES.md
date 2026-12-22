@@ -46,3 +46,8 @@ Use project references, architecture tests, module manifest checks, static scrip
 - `NOVA.Core.Language.LanguageInterpretationService` remains the sole owner of the active conversation session, adding idle-context expiry, explicit abandon that preserves session usability and explicit correction that clears pending context before fresh interpretation. Durable vocabulary learning stays out of Core/F04 and is deferred to F17.
 - `NOVA.App/Pages/AssistantPage` renders clarification prompts, validation errors, expiry/reset/abandon states and explicit correction controls through `AppServices.Language` only; proposals remain display-only and labeled NOT executed. CIE remains unmodified and is never referenced outside `NOVA.Language`.
 
+## F02 implementation mapping (2026-12-22)
+- `NOVA.Contracts.Conversation` holds display/history DTOs only: entry kinds, structured action card/step records, snapshots, progress updates and turn/control result wrappers. Conversation contracts expose no execution-named members, OS APIs or engine references; architecture tests enforce this.
+- `NOVA.Core.Conversation.ConversationService` composes the F03/F04 `LanguageInterpretationService` (no direct CIE reference) and owns only bounded, session-scoped, in-memory history plus response/action-card composition. It adds no durable storage and no execution path; F16 owns persistent memory and F17 owns vocabulary learning.
+- `NOVA.App` composes `ConversationService` in `AppServices`; `AssistantPage` calls only `AppServices.Conversation` and never touches CIE, process/PowerShell APIs or execution services. Proposed operations are rendered as display-only cards marked NOT executed with language-configuration claims explicitly untrusted.
+
