@@ -33,6 +33,30 @@ public sealed class ArchitectureTests
     }
 
     [Fact]
+    public void Learning_contracts_expose_no_execution_members()
+    {
+        var forbidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "Execute", "ExecuteAsync", "Start", "StartAsync", "Launch",
+            "Invoke", "InvokeAsync", "Run", "RunAsync", "Spawn", "Kill", "Shell"
+        };
+
+        var contractTypes = typeof(NOVA.Contracts.Learning.VocabularySnapshot).Assembly.GetTypes()
+            .Where(t => t.Namespace == "NOVA.Contracts.Learning")
+            .ToArray();
+
+        Assert.NotEmpty(contractTypes);
+
+        foreach (var type in contractTypes)
+        {
+            foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly))
+            {
+                Assert.False(forbidden.Contains(method.Name), $"{type.Name}.{method.Name} looks like an execution entry point.");
+            }
+        }
+    }
+
+    [Fact]
     public void Language_contracts_expose_no_execution_members()
     {
         var forbidden = new HashSet<string>(StringComparer.OrdinalIgnoreCase)

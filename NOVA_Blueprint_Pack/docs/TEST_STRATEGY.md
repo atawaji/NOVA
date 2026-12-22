@@ -152,3 +152,31 @@ Results:
 
 F02 coverage includes message/history retention in memory (bounded 200-entry default, monotonic sequence, immutable snapshots, survives page navigation, cleared on reset/expiry/recycle), long-input rejection without content leakage, cancellation (pre-cancelled and mid-flight), empty/whitespace input, multiline and injection-like plain text, all six interpretation outcomes with text replies kept distinct from declarative action cards, concurrent turn serialization, explicit abandon/correction integration, timeout/adapter-failure recovery, privacy-safe activity/no durable transcript files, disposal lifecycle and architecture boundaries (no execution-named contract members; Core independent of CIE/process/PowerShell). Limitations: history is memory-only per session (durable memory is F16); progress is staged with an indeterminate bar rather than token streaming; UI verification is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
 
+## F17 test baseline (2026-12-22)
+Environment: same validated Windows x64 build `10.0.26300` host.
+
+Commands (from repository root):
+
+```powershell
+dotnet build NOVA.sln -c Debug
+dotnet build NOVA.sln -c Release
+dotnet test NOVA.sln -c Release --no-build
+dotnet test CIE/CIE.sln
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
+winapp ui inspect -a <pid> --depth 14
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>\pwsh.exe
+```
+
+Results:
+
+| Layer | Result |
+|---|---|
+| `dotnet build NOVA.sln` Debug/Release | 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings) |
+| `dotnet test NOVA.sln -c Release` | **195 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 77, `NOVA.Core.Tests` 83 (6 navigation, 16 settings, 10 activity, 5 architecture, 16 language coordinator, 15 conversation, 15 vocabulary learning), `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
+| `eng/smoke-phase1.ps1` | 12/12 routes exited 0, wrote `window-loaded`, isolated data dir contained 12 `shell.start` records |
+| `winapp ui` F17 Assistant walkthrough | suggested phrase inert until approved; approved phrase recognized as NOT-executed declarative proposal; reject/forget rolled recognition back; explicit correction learned; invalid input rejected; approved vocabulary and corrections survived restart; corrupt database failed closed with warning and empty vocabulary |
+| Pester / PSScriptAnalyzer / pack | 11 passed / 0 failed; 0 findings across 8 PowerShell files; 96/96 pack hashes verified |
+
+F17 coverage includes `Suggested`/`Observed`/`Approved`/`Rejected` transitions, repeated observations never auto-approving, changed mapping demotion and re-approval, rejected/forgotten phrases never affecting recognition, poisoning attempts (empty/over-length/malformed/unknown intents, rejected phrases cannot accumulate approval, injection-like text stored as literal data and never embedded in plans), duplicate/whitespace/case variants deduplicating, regression behavior for existing interpretations (learned phrase never overrides known intent, question, negation, past tense or conditional), required-slot intents staying text-only with clarification prompt, versioned SQLite persistence across restart, corrupt/unsupported-schema fail-closed recovery, persistence-failure in-memory warning fallback, cancellation, concurrent corrections/reviews serialization, privacy-safe activity and activity-failure isolation, no executable files (only `vocabulary.db` and SQLite sidecars), disposal and architecture boundaries. Limitations: exact-phrase matching only (no fuzzy/stemmed synonym expansion); vocabulary/correction data is stored unencrypted in local SQLite; CLI surface not yet available (F22, decision 8 open); UI walkthrough is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
+

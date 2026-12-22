@@ -1,9 +1,12 @@
 using NOVA.Contracts.Activity;
+using NOVA.Contracts.Language;
+using NOVA.Contracts.Learning;
 using NOVA.Contracts.Navigation;
 using NOVA.Contracts.Settings;
 using NOVA.Core.Activity;
 using NOVA.Core.Conversation;
 using NOVA.Core.Language;
+using NOVA.Core.Learning;
 using NOVA.Core.Navigation;
 using NOVA.Core.Settings;
 using NOVA.Language;
@@ -33,6 +36,12 @@ public static class AppServices
 
     /// <summary>Assistant conversation service with in-memory session history and action cards.</summary>
     public static ConversationService Conversation { get; private set; } = null!;
+
+    /// <summary>Review-gated vocabulary learning service backed by the local learning database.</summary>
+    public static VocabularyLearningService Vocabulary { get; private set; } = null!;
+
+    /// <summary>Outcome of the initial vocabulary learning database load.</summary>
+    public static VocabularyPersistenceResult VocabularyLoadResult { get; private set; } = null!;
 
     /// <summary>Outcome of the initial settings load.</summary>
     public static SettingsLoadResult SettingsLoadResult { get; private set; } = null!;
@@ -89,10 +98,16 @@ public static class AppServices
         }
 
         Activity = new ActivityService(Path.Combine(DataDirectory, "activity.jsonl"), Settings);
+        var languageAdapter = CieLanguageService.CreateDefault();
         Language = new LanguageInterpretationService(
-            CieLanguageService.CreateDefault(),
+            languageAdapter,
             Activity);
         Conversation = new ConversationService(Language);
+        Vocabulary = new VocabularyLearningService(
+            languageAdapter,
+            Activity,
+            Path.Combine(DataDirectory, "learning", "vocabulary.db"));
+        VocabularyLoadResult = Vocabulary.LoadAsync().GetAwaiter().GetResult();
 
         RecordActivityAsync(new ActivityEventDraft(
             "shell",

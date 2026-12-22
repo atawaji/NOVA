@@ -25,14 +25,19 @@ recovery, export preview/export and an Activity UI (F26 Done). F01 (shell and na
 accessibility walkthrough (keyboard traversal/activation, accessible names, compact pane
 resize and reduced-motion toggle). **F03 (CIE language engine integration) is Done as of
 2026-12-21**, **F04 (dialogue, clarification and context) is Done as of 2026-12-22**
-and **F02 (assistant conversation) is Done as of 2026-12-22**: the Assistant route hosts
-a text-first offline conversation surface backed by the CIE adapter through the
-application conversation and language services, with session history, multiline
-composer, progress/cancellation, timeout, idle context expiry, explicit abandon and
-correction, session recovery, privacy-minimized activity and structured declarative
-action cards clearly separated from text replies and labeled NOT executed. F17 and all
-later features are Not started; Phase 2 gate is NOT MET. The code under `spikes/` is
-validation code only.
+and **F02 (assistant conversation) is Done as of 2026-12-22**, and **F17 (vocabulary,
+synonyms and learning) is Done as of 2026-12-22**: the Assistant route hosts a text-first
+offline conversation surface backed by the CIE adapter through the application
+conversation and language services, with session history, multiline composer,
+progress/cancellation, timeout, idle context expiry, explicit abandon and correction,
+session recovery, privacy-minimized activity and structured declarative action cards
+clearly separated from text replies and labeled NOT executed. F17 adds a review-gated
+"Vocabulary learning" card and SQLite-backed learned vocabulary at
+`DataDirectory/learning/vocabulary.db`: only explicitly approved phrases may influence
+recognition (as declarative intent hints for otherwise-unknown utterances that never
+execute), while suggested, observed, rejected and forgotten phrases remain inert. Phase 2
+gate is **MET** (2026-12-22) with recorded limitations; all later features are Not
+started and Phase 3 is next. The code under `spikes/` is validation code only.
 
 Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 
@@ -48,6 +53,10 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
   workflow and do not depend on it.
 - The MSIX is unsigned; packaged PowerShell worker launch, signing and clean-VM
   install/update validation are F29 deliverables.
+- Learned vocabulary and correction evidence are stored locally in unencrypted SQLite at
+  `DataDirectory/learning/vocabulary.db`; encryption at rest, export/backup and retention
+  controls remain later hardening work (F27/F29/F16 where applicable). Learning matches
+  exact phrases only and has no CLI surface yet.
 
 ## Repository layout
 
@@ -57,11 +66,11 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 | `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans, ADRs and Phase 0 reports). Start at its `README.md`. |
 | `CIE/` | Vendored Custom Intent Engine - deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
 | `src/NOVA.App/` | WinUI 3 desktop shell (`net10.0-windows10.0.19041.0`, x64, unpackaged self-contained Windows App SDK; MSIX publish profile via CLI): shell navigation, Dashboard/Activity/Settings pages, Assistant conversation surface, placeholders, `AppServices` composition root. |
-| `src/NOVA.Contracts/` | Shared contracts: `Language/` (`ILanguageService`, `InterpretationEnvelope`, `LanguageInteractionResult`, session-action results), `Conversation/` (entry kinds, action cards, snapshots, progress), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
-| `src/NOVA.Core/` | Application services (`net10.0`): route registry/navigation, validated settings with last-known-good recovery, privacy-minimized activity/audit with redaction, retention and export, the language interpretation coordinator (timeout/cancellation/recovery, idle expiry, abandon/correction) and the conversation service (session-scoped in-memory history, replies, action cards, progress). |
-| `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` (`CieLanguageService`, `InterpretationMapper`, `CreateDefault()`); the only NOVA project referencing CIE. |
-| `tests/NOVA.Core.Tests/` | Navigation, settings, activity, language coordinator, conversation and architecture-boundary tests (68). |
-| `tests/NOVA.Language.Tests/` | Contract, integration, disambiguation, failure, concurrency, dialogue/context and architecture tests (64). |
+| `src/NOVA.Contracts/` | Shared contracts: `Language/` (`ILanguageService`, `InterpretationEnvelope`, `LanguageInteractionResult`, session-action results), `Conversation/` (entry kinds, action cards, snapshots, progress), `Learning/` (review states, vocabulary/correction snapshots v1, learning results and service/adapter ports), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
+| `src/NOVA.Core/` | Application services (`net10.0`): route registry/navigation, validated settings with last-known-good recovery, privacy-minimized activity/audit with redaction, retention and export, the language interpretation coordinator (timeout/cancellation/recovery, idle expiry, abandon/correction), the conversation service (session-scoped in-memory history, replies, action cards, progress) and vocabulary learning (review-gated service plus versioned SQLite database). |
+| `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` and the learning store port (`CieLanguageService`, `InterpretationMapper`, `CreateDefault()`), including the approved-phrase recognition bridge; the only NOVA project referencing CIE. |
+| `tests/NOVA.Core.Tests/` | Navigation, settings, activity, language coordinator, conversation, vocabulary learning and architecture-boundary tests (83). |
+| `tests/NOVA.Language.Tests/` | Contract, integration, disambiguation, failure, concurrency, dialogue/context, vocabulary learning and architecture tests (77). |
 | `spikes/NOVA.Spike.PowerShell/` | Spike A: in-process SDK vs out-of-process worker protocol prototype, worker script and allowlisted module. |
 | `spikes/NOVA.Spike.WinUI/` | Spike B: minimal WinUI 3 app for Release build, local launch and MSIX publish validation. |
 | `spikes/NOVA.Spike.CieHarness/` | Spike C: console harness proving CIE adapter sessions, planning and clarification without OS actions. |
@@ -87,7 +96,7 @@ PSScriptAnalyzer `1.25.0`, and the Spike A target uses PowerShell `7.6.11`.
 
 ```powershell
 dotnet build NOVA.sln
-dotnet test  NOVA.sln            # NOVA tests (net10.0), 167 at time of writing
+dotnet test  NOVA.sln            # NOVA tests (net10.0), 195 at time of writing
 
 dotnet test  CIE/CIE.sln         # CIE suite (net8.0), 191 tests; CIE's global.json selects SDK 8
 

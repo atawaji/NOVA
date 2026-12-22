@@ -70,9 +70,13 @@ internal static class InterpretationMapper
     private static PlanProposal? MapPlan(InterpretationResult result)
     {
         if (result.Outcome != InterpretationOutcome.ReadyForPlanning) return null;
-        if (result.Plan is null) return null;
+        return MapActionPlan(result.Plan, result.Confidence.Score);
+    }
 
-        var plan = result.Plan;
+    private static PlanProposal? MapActionPlan(ActionPlan? plan, double confidence)
+    {
+        if (plan is null) return null;
+
         return new PlanProposal(
             ProposalId: plan.PlanId,
             IntentId: plan.IntentId,
@@ -82,6 +86,98 @@ internal static class InterpretationMapper
             MissingInformation: plan.MissingInformation.ToArray(),
             Warnings: plan.Warnings.ToArray());
     }
+
+    /// <summary>
+    /// Builds a declarative envelope for an approved learned phrase that maps to an
+    /// intent with no required slots. The phrase only supplies an intent hint; the
+    /// plan is rebuilt from the intent definition and remains unvalidated and
+    /// unexecuted.
+    /// </summary>
+    internal static InterpretationEnvelope ToLearnedPlanEnvelope(
+        InterpretationResult original,
+        string sessionId,
+        string correlationId,
+        IntentDefinition intent,
+        ActionPlan plan)
+    {
+        return new InterpretationEnvelope
+        {
+            SchemaVersion = InterpretationEnvelope.CurrentSchemaVersion,
+            SessionId = sessionId,
+            CorrelationId = correlationId,
+            Input = original.Input,
+            NormalizedText = original.NormalizedText,
+            Outcome = LanguageOutcome.ReadyForPlanning,
+            IntentId = intent.Id,
+            IntentName = intent.Name,
+            Score = 0.5,
+            Confidence = LearnedConfidence(),
+            Candidates = new[]
+            {
+                new CandidateScore(
+                    IntentId: intent.Id,
+                    Name: intent.Name,
+                    Score: 0.5,
+                    MissingSlots: Array.Empty<string>(),
+                    Evidence: new[] { new EvidenceItem("approvedLearning", 0.5, "approved learned phrase") })
+            },
+            Slots = new Dictionary<string, SlotSnapshot>(StringComparer.OrdinalIgnoreCase),
+            Move = DialogueMove.Execute,
+            Prompt = null,
+            IsFollowUp = false,
+            Language = MapLanguage(original.Language),
+            ProposedPlan = MapActionPlan(plan, 0.5),
+            Explanation = $"approved learned phrase maps the input to '{intent.Id}'"
+        };
+    }
+
+    /// <summary>
+    /// Builds a text-only envelope for an approved learned phrase that maps to an
+    /// intent with required slots. Slots are never guessed from the phrase, so the
+    /// outcome stays <see cref="LanguageOutcome.Recognized"/> with no plan.
+    /// </summary>
+    internal static InterpretationEnvelope ToLearnedRecognizedEnvelope(
+        InterpretationResult original,
+        string sessionId,
+        string correlationId,
+        IntentDefinition intent,
+        string prompt)
+    {
+        var missing = intent.RequiredSlots.Select(slot => slot.Name).ToArray();
+        var firstMissing = missing.Length > 0 ? missing[0] : null;
+        return new InterpretationEnvelope
+        {
+            SchemaVersion = InterpretationEnvelope.CurrentSchemaVersion,
+            SessionId = sessionId,
+            CorrelationId = correlationId,
+            Input = original.Input,
+            NormalizedText = original.NormalizedText,
+            Outcome = LanguageOutcome.Recognized,
+            IntentId = intent.Id,
+            IntentName = intent.Name,
+            Score = 0.5,
+            Confidence = LearnedConfidence(),
+            Candidates = new[]
+            {
+                new CandidateScore(
+                    IntentId: intent.Id,
+                    Name: intent.Name,
+                    Score: 0.5,
+                    MissingSlots: missing,
+                    Evidence: new[] { new EvidenceItem("approvedLearning", 0.5, "approved learned phrase") })
+            },
+            Slots = new Dictionary<string, SlotSnapshot>(StringComparer.OrdinalIgnoreCase),
+            Move = DialogueMove.Clarify,
+            Prompt = new DialoguePrompt(prompt, firstMissing, Array.Empty<PromptOption>()),
+            IsFollowUp = false,
+            Language = MapLanguage(original.Language),
+            ProposedPlan = null,
+            Explanation = $"approved learned phrase maps the input to '{intent.Id}'; required information is still missing"
+        };
+    }
+
+    private static ConfidenceSnapshot LearnedConfidence() =>
+        new(NovaConfidenceLevel.Medium, 0.5, new[] { "approved learned phrase" });
 
     private static PlanProposalStep MapStep(PlanStep step) => new(
         CapabilityId: step.Action,

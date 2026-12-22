@@ -104,6 +104,52 @@
                         Style="{StaticResource NovaSecondaryTextStyle}" />
                 </StackPanel>
             </Border>
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="10">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Vocabulary learning" />
+                    <TextBlock
+                        Style="{StaticResource NovaSecondaryTextStyle}"
+                        Text="Record an explicit phrase-to-intent correction as a suggestion, review it, then approve or reject it. Only approved phrases may influence recognition as declarative intent hints when the engine cannot otherwise recognize a message. Unapproved, rejected and forgotten phrases never affect recognition, and learning never writes executable code or executes operations." />
+                    <TextBlock
+                        x:Name="LearningStatusText"
+                        AutomationProperties.LiveSetting="Polite"
+                        Style="{StaticResource NovaSecondaryTextStyle}"
+                        TextWrapping="Wrap" />
+                    <ComboBox
+                        x:Name="IntentCombo"
+                        AutomationProperties.Name="Target intent for learned phrase"
+                        Header="Target intent"
+                        HorizontalAlignment="Stretch" />
+                    <TextBox
+                        x:Name="PhraseBox"
+                        AutomationProperties.Name="Phrase to record as a suggestion"
+                        Header="Phrase"
+                        MaxLength="200"
+                        PlaceholderText="Enter a phrase to map to the selected intent..."
+                        TextWrapping="Wrap" />
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <Button
+                            x:Name="RecordSuggestionButton"
+                            AutomationProperties.Name="Record suggestion"
+                            Click="OnRecordSuggestionClick"
+                            Content="Record suggestion" />
+                        <Button
+                            x:Name="LearnCorrectionButton"
+                            AutomationProperties.Name="Record last explicit correction as suggestion"
+                            Click="OnLearnCorrectionClick"
+                            Content="Learn last correction"
+                            IsEnabled="False" />
+                    </StackPanel>
+                    <TextBlock
+                        FontWeight="SemiBold"
+                        Text="Review queue"
+                        TextWrapping="Wrap" />
+                    <StackPanel
+                        x:Name="ReviewPanel"
+                        Spacing="10" />
+                </StackPanel>
+            </Border>
         </StackPanel>
     </ScrollViewer>
 </Page>

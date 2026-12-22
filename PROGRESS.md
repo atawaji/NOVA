@@ -59,17 +59,18 @@ Source blueprint references:
 ## Current snapshot
 
 - **As of:** 2026-12-22
-- **Last commit:** `ed0b23f` (F04 dialogue, clarification and context) is committed
-  locally and awaiting push/hosted CI; hosted GitHub Actions run `50841600361` for
-  `8c1c28a` completed successfully. Earlier `3df382e` (F03) also awaits push. The F02
-  completion slice is in the working tree pending its own commit and hosted run.
+- **Last commit:** `a1133e7` (F02 assistant conversation) is committed locally and
+  awaiting push/hosted CI; hosted GitHub Actions run `50841600361` for `8c1c28a`
+  completed successfully. Earlier `3df382e` (F03) and `ed0b23f` (F04) also await push.
+  The F17 completion slice is in the working tree pending its own commit and hosted run.
 - **Overall build status:** Phase 1 complete and gate **MET** (2026-12-21) with
   limitations. The shell starts reliably, all 12 routes open, F01 (desktop shell and
   navigation), F02 (assistant conversation), F03 (CIE language engine integration),
-  F04 (dialogue, clarification and context), F26 (activity/diagnostics/audit) and F28
-  (settings/configuration) are Done. Phase 2 is in progress with F02/F03/F04 Done and
-  F17 not started. No PowerShell automation host or Windows capability adapter exists
-  yet.
+  F04 (dialogue, clarification and context), F17 (vocabulary, synonyms and learning),
+  F26 (activity/diagnostics/audit) and F28 (settings/configuration) are Done. Phase 2 is
+  complete with gate **MET** (2026-12-22) with recorded limitations; F17 delivered
+  review-gated vocabulary learning with versioned SQLite persistence. No PowerShell
+  automation host or Windows capability adapter exists yet; next is Phase 3 (F05/F06/F07).
 - **Phase 0:** Complete - gate met with recorded limitations. Baseline import, CIE audit,
   `net10.0` target decision, legacy static audit, Spikes A-E, WinUI/MSIX proof, SQLite
   baseline, CI workflow/local pipeline, baseline report and review are recorded.
@@ -80,8 +81,8 @@ Source blueprint references:
   Windows x64 build `10.0.26300`; packaged worker launch, signing and clean-VM validation
   remain F29. Preflight repair of `fce56bd` moved the broken root WinUI template into
   `src/NOVA.App` and re-verified build/launch/MSIX (see evidence log).
-- **Phases 1-9:** Phase 1 complete (F01/F26/F28 Done); Phase 2 in progress (F02/F03/F04 Done;
-  F17 not started); all other feature work is not started.
+- **Phases 1-9:** Phase 1 complete (F01/F26/F28 Done); Phase 2 complete (F02/F03/F04/F17
+  Done, gate MET with recorded limitations); all other feature work is not started.
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
@@ -90,13 +91,13 @@ target PowerShell 7.6.11):**
 
 | Check | Result |
 |---|---|
-| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F02 completion slice; hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f` and F02 commit pending push) |
+| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F17 completion slice (`C:\Temp\opencode\f17-verify.log`); hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f`, `a1133e7` and F17 commit pending push) |
 | `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; only 5 pre-existing CIE warnings in full builds |
 | `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
-| `dotnet test NOVA.sln -c Release` | **167 passed, 0 failed** (`net10.0`): language 64, core 68 (navigation 6, settings 16, activity 10, architecture 5, language coordinator 16, conversation 15), capability boundary 17, persistence 18 |
+| `dotnet test NOVA.sln -c Release` | **195 passed, 0 failed** (`net10.0`): language 77, core 83 (navigation 6, settings 16, activity 10, architecture 5, language coordinator 16, conversation 15, vocabulary learning 15), capability boundary 17, persistence 18 |
 | `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
 | `src/NOVA.App` route smoke (`eng/smoke-phase1.ps1`) | **12/12 routes** exited 0, wrote `window-loaded`, isolated data dir recorded 12 `shell.start` events |
-| `src/NOVA.App` Assistant UI Automation check (`winapp ui`) | F03/F04 dialogue plus F02 conversation surface verified: empty input rejected; text-only clarification reply; follow-up proposal card labeled NOT executed; abandon notice keeps session usable; invalid slot re-ask and retry; explicit correction marked and proposed; history retained across route navigation; Reset cleared history |
+| `src/NOVA.App` Assistant UI Automation check (`winapp ui`) | F03/F04 dialogue, F02 conversation and F17 vocabulary learning verified: suggested phrase inert until approved; approved phrase recognized as NOT-executed declarative plan; reject/forget rolls recognition back; explicit correction learning; invalid input safe; restart persistence; corrupt database fails closed |
 | `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning) |
 | Pester `tests/PowerShell` | **11 passed, 0 failed** (Pester 6.3.0) |
 | `eng/check-powershell.ps1` | **0 findings** across 8 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
@@ -164,7 +165,7 @@ target PowerShell 7.6.11):**
   tests, and updated F04 plan/spec, boundaries, observability, UX, test strategy,
   hybrid architecture, README and pack hashes. F04 **Done**; Phase 2 gate remains
   NOT MET (F02/F17 not started at that point).
-- F02 completion slice (2026-12-22, working tree based on `ed0b23f`) - added
+- F02 completion slice (2026-12-22, committed as `a1133e7`) - added
   `NOVA.Contracts.Conversation` display/history/action-card/progress contracts,
   `ConversationService` + `ConversationResponseBuilder` (serialized turns over the
   F03/F04 language coordinator, bounded 200-entry in-memory session history, staged
@@ -174,7 +175,22 @@ target PowerShell 7.6.11):**
   cards and accessible live status, 15 conversation service tests + 1 contract boundary
   test, and updated F02 plan/spec, boundaries, hybrid architecture, observability, UX,
   test strategy, CIE integration, README and pack hashes. F02 **Done**; Phase 2 gate
-  remains NOT MET (F17 not started).
+  remained NOT MET at that point (F17 not started).
+- F17 completion slice (2026-12-22, working tree based on `a1133e7`) - added
+  `NOVA.Contracts.Learning` review-state/snapshot/result contracts and adapter port,
+  `NOVA.Core.Learning.VocabularyDatabase` (Microsoft.Data.Sqlite versioned schema v1,
+  WAL, CHECK constraints, transactional saves, fail-closed corrupt/newer-schema
+  rejection) and `VocabularyLearningService` (safe normalization, review transitions,
+  duplicate/poisoning handling, approved-only recognition policy, privacy-minimized
+  `learning` activity, persistence-failure fallback, cancellation/concurrency/disposal),
+  `CieLanguageService` learning store mapping and approved-phrase recognition bridge
+  (only for otherwise-unknown non-question/negated/past/conditional utterances; learned
+  plans remain declarative and NOT executed), `InterpretationMapper` learned envelopes,
+  `AppServices` composition/startup load, `AssistantPage` vocabulary learning card with
+  review queue and accessible controls, 13 language learning tests, 15 vocabulary
+  service tests and architecture guards, plus updated F17 plan/spec, boundaries, hybrid
+  architecture, observability, UX, test strategy, CIE integration, data/memory, security,
+  README and pack hashes. F17 **Done**; Phase 2 gate **MET** with recorded limitations.
 
 **Open decisions (from `docs/DECISION_REGISTER.md`)**
 1. ~~WinUI 3 / Windows App SDK support matrix~~ - **Resolved** by ADR-0001 + ADR-0003:
@@ -205,8 +221,10 @@ hardening evidence. F04 was completed in Phase 2 on 2026-12-22 with idle expiry,
 explicit abandon/correction, validation-aware accessible presentation and tests. F02
 was completed in Phase 2 on 2026-12-22 with the conversation service, bounded in-memory
 session history, composer/progress/cancellation UI and NOT-executed structured action
-cards. F17 remains not started, so the Phase 2 gate is still NOT MET and no later phase
-is claimed.
+cards. F17 was completed in Phase 2 on 2026-12-22 with review-gated vocabulary learning,
+versioned SQLite persistence, approved-phrase recognition bridge, Assistant review-queue
+UI and tests; the Phase 2 gate is now **MET** with recorded limitations and no later
+phase is claimed yet.
 
 ---
 
@@ -216,7 +234,7 @@ is claimed.
 |---|---|---|---|---|
 | 0 | Repository and technical validation | spikes A-E, legacy audit, CI | **Complete** (2026-12-20) | Clean reproducible build, hybrid boundary proven, no unresolved critical security design; gate met with recorded limitations (hosted CI unrun, validated matrix Windows build 10.0.26300 x64 only, F29 packaging follow-up) |
 | 1 | Application foundation | F01, F26, F28 | **Complete** (2026-12-21) | Desktop shell starts, all 12 routes work, logs are privacy-safe, settings validate and recover last-known-good; gate met with recorded limitations |
-| 2 | Language and conversation | F02, F03, F04, F17 | **In progress** (F02/F03/F04 Done; F17 not started) | Deterministic interpretation and isolated sessions; conversation surface separates text replies from NOT-executed proposals; clarification/context/correction flows; no execution path from NLP alone |
+| 2 | Language and conversation | F02, F03, F04, F17 | **Complete** (2026-12-22) | Deterministic interpretation and isolated sessions; conversation surface separates text replies from NOT-executed proposals; clarification/context/correction flows; review-gated vocabulary learning with versioned SQLite persistence; no execution path from NLP alone; gate met with recorded limitations |
 | 3 | Capability and security core | F05, F06, F07 | Not started | End-to-end proof of deny-by-default and exact-plan confirmation |
 | 4 | Hybrid execution and Windows foundation | F08, F09 | Not started | Approved PowerShell function runs; arbitrary command input rejected; crash/timeout tests pass |
 | 5 | First useful capabilities | F10, F11, F12, F13, F14 | Not started | User-visible value with permission and audit controls |
@@ -254,7 +272,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F14 | Mathematics and calculator | P1 | 5 | Not started | - |
 | F15 | User profile and preferences | P1 | 6 | Not started | - |
 | F16 | Conversation and persistent memory | P1 | 6 | Not started | - |
-| F17 | Vocabulary, synonyms and learning | P1 | 2 | Not started | - |
+| F17 | Vocabulary, synonyms and learning | P1 | 2 | **Done** | `NOVA.Contracts.Learning` review states/snapshot v1/results/adapter port; `VocabularyDatabase` versioned SQLite at `DataDirectory/learning/vocabulary.db` (WAL, CHECK constraints, transactional save, fail-closed corrupt/newer-schema rejection); `VocabularyLearningService` normalization, Suggested/Observed/Approved/Rejected transitions, no auto-approval, changed-mapping demotion, rejection/forget, privacy-minimized `learning` activity, persistence-failure fallback; `CieLanguageService` learning store mapping + approved-phrase bridge for otherwise-unknown non-question/negated/past/conditional utterances (deals declarative NOT-executed plans or text-only clarification; never overrides existing interpretations); `AssistantPage` learning card/review queue/accessible controls; 13 language + 15 core vocabulary tests + architecture guards (195 total NOVA tests); UI Automation verified inert suggestion, approve/recognize, reject/forget, learn last correction, invalid input, restart persistence and corrupt-database fail-closed; CIE unmodified |
 | F18 | Workflow automation | P2 | 7 | Not started | - |
 | F19 | Scheduler and triggers | P2 | 7 | Not started | - |
 | F20 | Voice input and speech output | P2 | 8 | Not started | - |
@@ -269,7 +287,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F29 | Update and packaging | P2 | 8 | Not started | Preflight `src/NOVA.App` MSIX publish verified (unsigned 60,226,900 bytes); signing, symbol packaging, clean-VM install/upgrade/rollback, packaged worker and support matrix remain |
 | F30 | Help, onboarding and capability discovery | P1 | 6 | Not started | - |
 
-**Feature total:** 30 - Done 6 (F01, F02, F03, F04, F26, F28), In progress 0, Not started 24.
+**Feature total:** 30 - Done 7 (F01, F02, F03, F04, F17, F26, F28), In progress 0, Not started 23.
 
 ---
 
@@ -477,7 +495,7 @@ activity only (no encryption at rest or remote telemetry).
 
 ## Phase 2 - Language and conversation (F02, F03, F04, F17)
 
-**Status:** In progress (F02, F03 and F04 Done; F17 not started)
+**Status:** Complete (F02, F03, F04 and F17 Done; gate MET 2026-12-22 with recorded limitations)
 **Roadmap gate:** Deterministic interpretation and isolated sessions; no execution path
 from NLP alone.
 
@@ -612,24 +630,99 @@ executed from the conversation layer. Limitations: staged progress with indeterm
 (no token streaming); history is in-memory and session-scoped only (F16 owns durable
 memory); no CLI yet (F22, decision 8 open); local JSONL activity only.
 
-### F17 - Vocabulary, synonyms and learning (P1)
-Build: use CIE learning states; capture unknown-phrase suggestions; safe normalization;
-review queue; versioned JSON/DB persistence for approved vocabulary/aliases.
-Prove: Suggested/Observed/Approved/Rejected transitions, poisoning attempts, duplicate
-synonyms and regression-corpus tests.
-Acceptance: unapproved phrases cannot affect recognition; learning never writes executable
-code.
+### F17 - Vocabulary, synonyms and learning (P1) - Done (2026-12-22)
+Delivered:
+- `NOVA.Contracts.Learning`: `VocabularyLearningState` (`Suggested`, `Observed`,
+  `Approved`, `Rejected`), `VocabularyEntry`, `VocabularyCorrection`,
+  `VocabularySnapshot` with `CurrentSchemaVersion = 1` and `Empty`, `VocabularyIntent`,
+  `VocabularyLearningStatus`/`Result`, `VocabularyPersistenceStatus`/`Result`,
+  `IVocabularyLearningService` and `IVocabularyLearningStore`; no execution-named
+  members or OS/process references.
+- `NOVA.Core.Learning.VocabularyDatabase`: `Microsoft.Data.Sqlite 10.0.16` database at
+  `DataDirectory/learning/vocabulary.db` with WAL journal mode, parameterized SQL,
+  CHECK constraints, `PRAGMA user_version = 1`, transactional migration and atomic
+  phrase + correction save; corrupt files and negative/newer schema versions are
+  rejected fail-closed.
+- `NOVA.Core.Learning.VocabularyLearningService`: validates/normalizes phrases (trim,
+  collapse whitespace, lowercase, max 200 chars) and declared intent ids, deduplicates
+  phrase variants, records explicit corrections as suggestions, promotes repeated
+  observations to `Observed` without auto-approval, requires explicit approve before
+  recognition may use a phrase, keeps rejected phrases inert until explicitly
+  re-approved, demotes a changed approved mapping to `Suggested` (or removes it via
+  forget), serializes mutations, persists across restart, records privacy-minimized
+  `learning` activity (no raw phrase text) with activity failures swallowed, clears
+  active learning on failed load, falls back to in-memory changes with warning on save
+  failure, and writes no executable files.
+- `NOVA.Language`: `CieLanguageService` maps CIE learning states/corrections/snapshot
+  through the adapter port and adds a narrow approved-phrase bridge only when the engine
+  returns `Unknown` for a non-question, non-negated, non-past, non-conditional utterance
+  with `UseApprovedLearning` enabled; slot-free intents build a declarative plan through
+  the normal planner, required-slot intents return text-only `Recognized` with a
+  clarification prompt, existing interpretations are never overridden and raw phrase
+  text is never embedded in plans. `InterpretationMapper` contains the learned envelope
+  builders; CIE remains unmodified.
+- `NOVA.App`: `AppServices` shares one `CieLanguageService`, exposes `Vocabulary` and
+  startup `VocabularyLoadResult`; `AssistantPage` adds the "Vocabulary learning" card
+  with live status, target-intent selector, phrase box, `Record suggestion` and
+  `Learn last correction` buttons, accessible Approve/Reject/Forget review rows,
+  explicit state/effect copy and safe invalid/persistence/load failure messaging.
+- Tests: `NOVA.Language.Tests.LearningVocabularyTests` (13 cases) covers unapproved
+  isolation, approval recognition, required-slot text-only behavior, non-override of
+  existing interpretations, question/negation/past/conditional guards, reject/forget,
+  repeated observations, mapping replacement, injection-like phrase content and
+  snapshot import; `NOVA.Core.Tests.VocabularyLearningServiceTests` (15 tests) covers
+  transitions, duplicates, poisoning/regression behavior, SQLite persistence across
+  restart, corrupt/unsupported-schema fail-closed recovery, save-failure fallback,
+  invalid inputs, cancellation, concurrency, activity privacy/failure isolation, no
+  executable files and disposal; architecture tests guard contracts/layers. Total NOVA
+  tests **195 passed, 0 failed** (`NOVA.Language.Tests` 77, `NOVA.Core.Tests` 83).
+- Completion evidence:
+  - [x] Review-gated vocabulary workflow with `Suggested`/`Observed`/`Approved`/
+        `Rejected` transitions, duplicate/variant handling and changed-mapping review.
+  - [x] Explicit approval required before recognition; rejected/forgotten/unapproved
+        phrases cannot affect recognition; poisoning attempts and regression corpus
+        covered by tests.
+  - [x] Versioned SQLite persistence (`vocabulary.db`, schema v1) surviving restart
+        with fail-closed corrupt/newer-schema handling and in-memory warning fallback
+        on save failure.
+  - [x] Learning never writes executable code; only `vocabulary.db` and SQLite WAL/SHM
+        sidecars are written; no execution path from learning/NLP layers; CIE
+        unmodified.
+  - [x] Privacy-minimized `learning` activity with no raw phrase text and
+        activity-failure isolation.
+  - [x] Accessible Assistant review queue UI and safe failure feedback verified by
+        `winapp ui` UI Automation on isolated data.
+  - [x] Full local pipeline **PASS** (`C:\Temp\opencode\f17-verify.log`): pack 96/96;
+        Debug/Release builds 0 errors and 0 NOVA warnings (5 pre-existing CIE warnings);
+        NOVA tests **195 passed, 0 failed**; CIE **191 passed** unmodified; Spikes A-E
+        PASS; unsigned development MSIX publish; smoke 12/12 routes exit 0 with markers
+        and 12 `shell.start` records (`C:\Temp\opencode\f17-smoke.log`); Pester 11/0;
+        PSScriptAnalyzer 0 findings across 8 files.
+  - [x] Updated F17 plan/spec, component boundaries, hybrid architecture,
+        observability, UX, test strategy, CIE integration, data/memory, security,
+        README and pack hashes; see evidence log.
+
+Acceptance: **MET** - unapproved (suggested/observed/rejected/forgotten) phrases cannot
+affect recognition; only explicitly approved phrases may act as declarative intent hints
+when the engine cannot otherwise recognize an utterance, and learning never writes
+executable code. Limitations: learned vocabulary is exact-phrase only (no fuzzy or
+stemmed synonym expansion); the local SQLite database is plaintext without encryption at
+rest; no CLI vocabulary surface yet (F22, decision 8 open); local JSONL activity only;
+UI walkthrough is automated UI Automation rather than a human Narrator/visual pass.
 
 ### Phase 2 exit gate
-- [ ] F02, F03, F04, F17 complete by Definition of Done with acceptance evidence
-- [ ] All six interpretation outcomes handled deterministically; isolated sessions proven
-- [ ] Ambiguous/incomplete requests never execute; clarification resumes correct session
-- [ ] Conversation surface distinguishes replies from proposed operations
-- [ ] Unapproved vocabulary cannot affect recognition; learning writes no code
-- [ ] Architecture tests prove no execution path from NLP/language layer
-- [ ] Cross-cutting expectations recorded
+- [x] F02, F03, F04, F17 complete by Definition of Done with acceptance evidence
+- [x] All six interpretation outcomes handled deterministically; isolated sessions proven
+- [x] Ambiguous/incomplete requests never execute; clarification resumes correct session
+- [x] Conversation surface distinguishes replies from proposed operations
+- [x] Unapproved vocabulary cannot affect recognition; learning writes no code
+- [x] Architecture tests prove no execution path from NLP/language layer
+- [x] Cross-cutting expectations recorded
 
-**Gate status:** NOT MET.
+**Gate status:** MET (2026-12-22) with recorded limitations (validated Windows x64 build
+`10.0.26300` only; local JSONL activity without encryption; unencrypted local SQLite
+vocabulary store; no CLI yet; clean-VM/signing/packaged worker validation remains F29).
+No later phase is claimed yet.
 
 ---
 
@@ -1283,4 +1376,28 @@ slice; keep commits, commands, test counts and limitations exact.
   transcript/memory files, privacy-safe activity with no raw input, long-input rejection,
   cancellation/timeout/failure recovery, idle expiry new-session notice, correction,
   concurrent serialization and no execution-named contract members. F02 **Done**; Phase 2
-  gate remains **NOT MET** (F17 not started).
+  gate remained **NOT MET** at that point (F17 not started).
+- **2026-12-22 - F17 completion verification (working tree based on `a1133e7`).**
+  Full local pipeline `eng/verify-phase0.ps1 -WorkerPwsh C:\Temp\opencode\pwsh-7.6.11\pwsh.exe`
+  **PASS** (`C:\Temp\opencode\f17-verify.log`): pack 96/96; Debug/Release builds 0 errors,
+  0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **195 passed, 0 failed**
+  (`NOVA.Language.Tests` 77 including 13 vocabulary learning cases, `NOVA.Core.Tests` 83
+  = 6 navigation + 16 settings + 10 activity + 5 architecture + 16 language coordinator
+  + 15 conversation + 15 vocabulary learning, `NOVA.Spike.CapabilityBoundary.Tests` 17,
+  `NOVA.Spike.Persistence.Tests` 18); CIE **191 passed** unmodified; Spikes A-E PASS;
+  MSIX publish produced an unsigned development package (non-fatal
+  `mspdbcmf.exe` warning); Pester 11/0; PSScriptAnalyzer 0 findings across 8 files.
+  `eng/smoke-phase1.ps1`: 12/12 routes exit 0 with `window-loaded` and 12 `shell.start`
+  records (`C:\Temp\opencode\f17-smoke.log`). Assistant `winapp ui` walkthrough on
+  isolated data verified: `print my grocery list` recorded as `Suggested` stayed
+  `Unknown` with no proposal; approving it produced `ReadyForPlanning` and a proposal
+  card labeled NOT executed; `warp drive offline` mapped to `system.shutdown` was
+  approved (plan NOT executed), rejected (returned to `Unknown`) and forgotten; empty
+  phrase/input showed safe inline warnings; `Learn last correction` recorded an explicit
+  correction as a suggestion; a unique phrase remained inert while suggested and became
+  recognized only after approval; restarting on the same database kept approved phrases
+  (`Vocabulary status: 2 approved, 2 awaiting review, 0 rejected`) and recognition; a
+  separate data directory with a corrupt `vocabulary.db` opened with `Learning database
+  unavailable` / "No learned phrases are active", recorded `learning.store.loadFailed`
+  (`storageError`, `InvalidDataException`) and kept the shell usable. F17 **Done**;
+  Phase 2 gate **MET** with recorded limitations.

@@ -51,8 +51,7 @@ internal static class ConversationResponseBuilder
         {
             LanguageOutcome.Unknown =>
                 "I could not match that message to a known intent. No operation was proposed.",
-            LanguageOutcome.Recognized =>
-                $"I recognized {IntentLabel(envelope)}, but the message is not an actionable command. No operation was proposed.",
+            LanguageOutcome.Recognized => BuildRecognizedReply(envelope),
             LanguageOutcome.NeedsClarification =>
                 BuildClarificationReply(envelope),
             LanguageOutcome.NeedsDisambiguation =>
@@ -62,6 +61,14 @@ internal static class ConversationResponseBuilder
             LanguageOutcome.ReadyForPlanning => BuildReadyReply(envelope),
             _ => "No operation was proposed."
         };
+    }
+
+    private static string BuildRecognizedReply(InterpretationEnvelope envelope)
+    {
+        var detail = string.IsNullOrWhiteSpace(envelope.Prompt?.Text)
+            ? "The message is not an actionable command."
+            : envelope.Prompt!.Text.Trim();
+        return $"I recognized {IntentLabel(envelope)}. {detail} No operation was proposed.";
     }
 
     private static string BuildClarificationReply(InterpretationEnvelope envelope)

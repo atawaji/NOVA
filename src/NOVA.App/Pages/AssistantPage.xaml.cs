@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Navigation;
 using NOVA.Contracts.Conversation;
 using NOVA.Contracts.Language;
+using NOVA.Contracts.Learning;
 using NOVA.Core.Conversation;
 using NOVA.Services;
 
@@ -25,12 +26,19 @@ public sealed partial class AssistantPage : Page
         false,
         ConversationService.DefaultMaxEntries);
     private bool _busy;
+    private bool _learningBusy;
+    private bool _learningLoadNoticeShown;
     private CancellationTokenSource? _requestCts;
+    private string? _lastCorrectionInput;
+    private string? _lastCorrectionIntentId;
+    private readonly List<(Button Button, bool EnabledWhenIdle)> _reviewButtons = [];
 
     /// <summary>Initializes the assistant conversation page.</summary>
     public AssistantPage()
     {
         InitializeComponent();
+        PopulateIntentChoices();
+        RenderLearning(AppServices.Vocabulary.GetSnapshot());
         RenderSnapshot(AppServices.Conversation.GetSnapshot());
     }
 
@@ -41,12 +49,26 @@ public sealed partial class AssistantPage : Page
         try
         {
             RenderSnapshot(AppServices.Conversation.GetSnapshot());
+            RenderLearning(AppServices.Vocabulary.GetSnapshot());
+            if (!_learningLoadNoticeShown
+                && AppServices.VocabularyLoadResult is { Success: false } load)
+            {
+                _learningLoadNoticeShown = true;
+                ShowMessage(
+                    load.Status == VocabularyPersistenceStatus.InvalidFormat
+                        ? "Learning database not loaded"
+                        : "Learning database unavailable",
+                    load.Message ?? "The learning database could not be loaded. No learned phrases were restored.",
+                    load.Status == VocabularyPersistenceStatus.Cancelled
+                        ? InfoBarSeverity.Informational
+                        : InfoBarSeverity.Warning);
+            }
         }
         catch (Exception)
         {
             ShowMessage(
-                "Conversation unavailable",
-                "The session conversation history could not be loaded. No action was taken.",
+                "Assistant unavailable",
+                "The conversation history or learned vocabulary could not be loaded. No action was taken.",
                 InfoBarSeverity.Error);
         }
     }
@@ -63,7 +85,7 @@ public sealed partial class AssistantPage : Page
 
     private async Task RunTurnAsync(bool isCorrection)
     {
-        if (_busy)
+        if (_busy || _learningBusy)
         {
             return;
         }
@@ -104,6 +126,12 @@ public sealed partial class AssistantPage : Page
                 if (result.IsCorrection)
                 {
                     message = "Correction applied to the conversation. " + message;
+                    if (result.Envelope.Outcome != LanguageOutcome.Unknown
+                        && !string.IsNullOrWhiteSpace(result.Envelope.IntentId))
+                    {
+                        _lastCorrectionInput = input;
+                        _lastCorrectionIntentId = result.Envelope.IntentId;
+                    }
                 }
 
                 if (result.SessionExpired)
@@ -178,7 +206,7 @@ public sealed partial class AssistantPage : Page
 
     private async void OnAbandonClick(object sender, RoutedEventArgs e)
     {
-        if (_busy)
+        if (_busy || _learningBusy)
         {
             return;
         }
@@ -226,7 +254,7 @@ public sealed partial class AssistantPage : Page
 
     private async void OnResetClick(object sender, RoutedEventArgs e)
     {
-        if (_busy)
+        if (_busy || _learningBusy)
         {
             return;
         }
@@ -235,6 +263,8 @@ public sealed partial class AssistantPage : Page
         try
         {
             var snapshot = await AppServices.Conversation.ResetAsync();
+            _lastCorrectionInput = null;
+            _lastCorrectionIntentId = null;
             RenderSnapshot(snapshot);
             ShowMessage(
                 "Session reset",
@@ -254,6 +284,280 @@ public sealed partial class AssistantPage : Page
         }
     }
 
+    private async void OnRecordSuggestionClick(object sender, RoutedEventArgs e)
+    {
+        if (_busy || _learningBusy)
+        {
+            return;
+        }
+
+        var input = PhraseBox.Text ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            ShowMessage(
+                "Enter a phrase",
+                "Type a phrase before recording it as a suggestion. No learning state changed.",
+                InfoBarSeverity.Warning);
+            PhraseBox.Focus(FocusState.Programmatic);
+            return;
+        }
+
+        var intentId = (IntentCombo.SelectedItem as ComboBoxItem)?.Tag as string;
+        if (string.IsNullOrWhiteSpace(intentId))
+        {
+            ShowMessage(
+                "Select an intent",
+                "Choose a target intent before recording the suggestion. No learning state changed.",
+                InfoBarSeverity.Warning);
+            IntentCombo.Focus(FocusState.Programmatic);
+            return;
+        }
+
+        var result = await RunLearningAsync(
+            () => AppServices.Vocabulary.RecordCorrectionAsync(input, null, intentId));
+        if (result is { Success: true })
+        {
+            PhraseBox.Text = string.Empty;
+        }
+    }
+
+    private async void OnLearnCorrectionClick(object sender, RoutedEventArgs e)
+    {
+        var input = _lastCorrectionInput;
+        var intentId = _lastCorrectionIntentId;
+        if (string.IsNullOrEmpty(input) || string.IsNullOrEmpty(intentId))
+        {
+            ShowMessage(
+                "No correction to learn",
+                "Send an explicit correction that resolves to a known intent first. No learning state changed.",
+                InfoBarSeverity.Informational);
+            return;
+        }
+
+        await RunLearningAsync(
+            () => AppServices.Vocabulary.RecordCorrectionAsync(input, null, intentId));
+    }
+
+    private async void OnApproveClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string phrase })
+        {
+            await RunLearningAsync(() => AppServices.Vocabulary.ApproveAsync(phrase));
+        }
+    }
+
+    private async void OnRejectClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string phrase })
+        {
+            await RunLearningAsync(() => AppServices.Vocabulary.RejectAsync(phrase));
+        }
+    }
+
+    private async void OnForgetClick(object sender, RoutedEventArgs e)
+    {
+        if (sender is Button { Tag: string phrase })
+        {
+            await RunLearningAsync(() => AppServices.Vocabulary.ForgetAsync(phrase));
+        }
+    }
+
+    private async Task<VocabularyLearningResult?> RunLearningAsync(
+        Func<Task<VocabularyLearningResult>> operation)
+    {
+        if (_busy || _learningBusy)
+        {
+            return null;
+        }
+
+        _learningBusy = true;
+        UpdateLearningAvailability();
+        try
+        {
+            var result = await operation();
+            RenderLearning(result.Snapshot);
+            ShowLearningResult(result);
+            return result;
+        }
+        catch (Exception)
+        {
+            ShowMessage(
+                "Vocabulary unavailable",
+                "The learned vocabulary could not be updated. No learning state changed.",
+                InfoBarSeverity.Error);
+            return null;
+        }
+        finally
+        {
+            _learningBusy = false;
+            UpdateLearningAvailability();
+        }
+    }
+
+    private void PopulateIntentChoices()
+    {
+        IntentCombo.Items.Clear();
+        foreach (var intent in AppServices.Vocabulary.KnownIntents)
+        {
+            var item = new ComboBoxItem
+            {
+                Content = $"{intent.Name} ({intent.Id})",
+                Tag = intent.Id
+            };
+            AutomationProperties.SetName(item, $"{intent.Name}, intent {intent.Id}");
+            IntentCombo.Items.Add(item);
+        }
+
+        if (IntentCombo.Items.Count > 0)
+        {
+            IntentCombo.SelectedIndex = 0;
+        }
+    }
+
+    private void RenderLearning(VocabularySnapshot snapshot)
+    {
+        ReviewPanel.Children.Clear();
+        _reviewButtons.Clear();
+
+        if (snapshot.Phrases.Count == 0)
+        {
+            ReviewPanel.Children.Add(CreateSecondaryText(
+                "No learned phrases yet. Record a suggestion above to start the review queue. "
+                + "Suggestions and observed phrases cannot affect recognition until you approve them."));
+        }
+        else
+        {
+            foreach (var entry in snapshot.Phrases)
+            {
+                var row = new StackPanel { Spacing = 4 };
+                row.Children.Add(CreateBodyText($"\"{entry.Phrase}\" -> {entry.IntentId}"));
+                var effect = entry.State switch
+                {
+                    VocabularyLearningState.Approved =>
+                        "Approved: may influence recognition only as a declarative intent hint; it still never executes anything.",
+                    VocabularyLearningState.Rejected =>
+                        "Rejected: does not affect recognition unless you explicitly approve it again.",
+                    VocabularyLearningState.Observed =>
+                        "Observed: still awaiting explicit approval and cannot affect recognition.",
+                    _ =>
+                        "Suggested: cannot affect recognition until explicitly approved."
+                };
+                row.Children.Add(CreateSecondaryText(
+                    $"State: {entry.State}. Observations: {entry.Observations}. "
+                    + $"Confidence: {entry.Confidence:0.00}. {effect}"));
+
+                var actions = new StackPanel
+                {
+                    Orientation = Orientation.Horizontal,
+                    Spacing = 8
+                };
+                var preview = AccessiblePreview(entry.Phrase);
+                var approve = CreateReviewButton(
+                    "Approve",
+                    $"Approve learned phrase {preview} for intent {entry.IntentId}",
+                    entry.Phrase,
+                    OnApproveClick);
+                var reject = CreateReviewButton(
+                    "Reject",
+                    $"Reject learned phrase {preview} for intent {entry.IntentId}",
+                    entry.Phrase,
+                    OnRejectClick);
+                var forget = CreateReviewButton(
+                    "Forget",
+                    $"Forget learned phrase {preview} for intent {entry.IntentId}",
+                    entry.Phrase,
+                    OnForgetClick);
+                actions.Children.Add(approve);
+                actions.Children.Add(reject);
+                actions.Children.Add(forget);
+                row.Children.Add(actions);
+
+                _reviewButtons.Add((approve, entry.State != VocabularyLearningState.Approved));
+                _reviewButtons.Add((reject, entry.State != VocabularyLearningState.Rejected));
+                _reviewButtons.Add((forget, true));
+                ReviewPanel.Children.Add(row);
+            }
+        }
+
+        LearningStatusText.Text = BuildLearningStatusText(snapshot);
+        UpdateLearningAvailability();
+    }
+
+    private static Button CreateReviewButton(
+        string content,
+        string accessibleName,
+        string phrase,
+        RoutedEventHandler handler)
+    {
+        var button = new Button
+        {
+            Content = content,
+            Tag = phrase
+        };
+        AutomationProperties.SetName(button, accessibleName);
+        button.Click += handler;
+        return button;
+    }
+
+    private static string BuildLearningStatusText(VocabularySnapshot snapshot)
+    {
+        var approved = snapshot.Phrases.Count(entry => entry.State == VocabularyLearningState.Approved);
+        var pending = snapshot.Phrases.Count(entry =>
+            entry.State is VocabularyLearningState.Suggested or VocabularyLearningState.Observed);
+        var rejected = snapshot.Phrases.Count(entry => entry.State == VocabularyLearningState.Rejected);
+        var text = snapshot.Phrases.Count == 0
+            ? "Vocabulary status: no learned phrases. Record a suggestion to begin the review queue."
+            : $"Vocabulary status: {approved} approved, {pending} awaiting review, {rejected} rejected.";
+        var load = AppServices.VocabularyLoadResult;
+        if (load is { Success: false })
+        {
+            text += load.Status == VocabularyPersistenceStatus.InvalidFormat
+                ? " The learning database format is unsupported and was not loaded."
+                : " The learning database could not be loaded; review state may not persist.";
+        }
+
+        return text;
+    }
+
+    private void ShowLearningResult(VocabularyLearningResult result)
+    {
+        if (result.Success)
+        {
+            ShowMessage(
+                result.PersistenceSucceeded ? "Vocabulary updated" : "Vocabulary updated in memory only",
+                result.Message ?? "The learned vocabulary was updated.",
+                result.PersistenceSucceeded ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+            return;
+        }
+
+        var (title, severity) = result.Status switch
+        {
+            VocabularyLearningStatus.InvalidInput => ("Vocabulary input invalid", InfoBarSeverity.Warning),
+            VocabularyLearningStatus.NotFound => ("Learned phrase not found", InfoBarSeverity.Warning),
+            VocabularyLearningStatus.Cancelled => ("Vocabulary change cancelled", InfoBarSeverity.Informational),
+            _ => ("Vocabulary update failed", InfoBarSeverity.Error)
+        };
+        ShowMessage(
+            title,
+            result.Message ?? "The learned vocabulary was not changed.",
+            severity);
+    }
+
+    private void UpdateLearningAvailability()
+    {
+        var idle = !_busy && !_learningBusy;
+        IntentCombo.IsEnabled = idle;
+        PhraseBox.IsEnabled = idle;
+        RecordSuggestionButton.IsEnabled = idle;
+        LearnCorrectionButton.IsEnabled = idle
+            && !string.IsNullOrEmpty(_lastCorrectionInput)
+            && !string.IsNullOrEmpty(_lastCorrectionIntentId);
+        foreach (var (button, enabledWhenIdle) in _reviewButtons)
+        {
+            button.IsEnabled = idle && enabledWhenIdle;
+        }
+    }
+
     private void SetBusy(bool busy, bool cancellable = false)
     {
         _busy = busy;
@@ -270,6 +574,7 @@ public sealed partial class AssistantPage : Page
         }
 
         UpdateAbandonButton();
+        UpdateLearningAvailability();
     }
 
     private void UpdateAbandonButton()
