@@ -3,8 +3,8 @@ using NOVA.Contracts.Execution;
 namespace NOVA.Core.Execution;
 
 /// <summary>
-/// Fail-closed default plan authorizer. Until the production authorization policy,
-/// confirmations and policy store are delivered by F07, every plan is denied.
+/// Fail-closed default plan authorizer. It is used when no production policy
+/// authorizer is configured; every plan is denied.
 /// </summary>
 public sealed class DenyAllPlanAuthorizer : IPlanAuthorizer
 {

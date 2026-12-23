@@ -59,27 +59,32 @@ Source blueprint references:
 ## Current snapshot
 
 - **As of:** 2026-12-23
-- **Last commit:** `19520a3` (F05 capability registry) is committed locally and awaiting
-  push/hosted CI; earlier `12fc608` (F17), `3df382e` (F03), `ed0b23f` (F04) and `a1133e7`
-  (F02) also await push. Hosted GitHub Actions run `50841600361` for `8c1c28a` completed
-  successfully. The F06 planning and execution pipeline completion slice is in the
-  working tree pending its own commit and hosted run.
+- **Last commit:** `b9871da` (F06 planning and execution pipeline) is committed locally
+  and awaiting push/hosted CI; earlier `19520a3` (F05), `12fc608` (F17), `3df382e` (F03),
+  `ed0b23f` (F04) and `a1133e7` (F02) also await push. Hosted GitHub Actions run
+  `50841600361` for `8c1c28a` completed successfully. The F07 authorization and
+  confirmation completion slice is in the working tree pending its own commit and hosted
+  run.
 - **Overall build status:** Phase 1 complete and gate **MET** (2026-12-21) with
   limitations. The shell starts reliably, all 12 routes open, F01 (desktop shell and
   navigation), F02 (assistant conversation), F03 (CIE language engine integration),
   F04 (dialogue, clarification and context), F17 (vocabulary, synonyms and learning),
   F26 (activity/diagnostics/audit) and F28 (settings/configuration) are Done. Phase 2 is
   complete with gate **MET** (2026-12-22) with recorded limitations; F17 delivered
-  review-gated vocabulary learning with versioned SQLite persistence. **Phase 3 is in
-  progress:** F05 (capability registry) is Done as of 2026-12-22 with built-in metadata,
-  strict declarative manifest loading, resolution guard and a read-only Capabilities
-  browser; F06 (planning/execution) is Done as of 2026-12-23 with typed plan contracts,
-  registry-backed preflight validation, canonical plan hashing, a fail-closed executor
-  (timeout/cancellation/progress/verification) and a read-only Console inspection page.
-  F07 (authorization/confirmations) is Not started, so the Phase 3 gate is **NOT MET**.
-  No PowerShell automation host, Windows capability adapter or production execution
-  path exists yet (production execution is denied by default and no implementation is
-  bound).
+  review-gated vocabulary learning with versioned SQLite persistence. **Phase 3 is
+  complete with gate MET (2026-12-23) with recorded limitations:** F05 (capability
+  registry) is Done as of 2026-12-22 with built-in metadata, strict declarative manifest
+  loading, resolution guard and a read-only Capabilities browser; F06 (planning/execution)
+  is Done as of 2026-12-23 with typed plan contracts, registry-backed preflight
+  validation, canonical plan hashing, a fail-closed executor
+  (timeout/cancellation/progress/verification) and Console inspection; F07
+  (authorization/confirmations) is Done as of 2026-12-23 with a deny-by-default policy
+  engine, declared-permission validation persisted in versioned SQLite, deterministic
+  exact-plan previews, single-use expiring plan/principal-bound confirmation tokens
+  retained only as hashes in memory, privacy-safe audit decisions and Console
+  permission/confirmation controls. No PowerShell automation host, Windows capability
+  adapter or bound production implementation exists yet (F08/F09), so authorized plans
+  fail closed at `implementation_unavailable` with 0 attempted steps.
 - **Phase 0:** Complete - gate met with recorded limitations. Baseline import, CIE audit,
   `net10.0` target decision, legacy static audit, Spikes A-E, WinUI/MSIX proof, SQLite
   baseline, CI workflow/local pipeline, baseline report and review are recorded.
@@ -91,8 +96,9 @@ Source blueprint references:
   remain F29. Preflight repair of `fce56bd` moved the broken root WinUI template into
   `src/NOVA.App` and re-verified build/launch/MSIX (see evidence log).
 - **Phases 1-9:** Phase 1 complete (F01/F26/F28 Done); Phase 2 complete (F02/F03/F04/F17
-  Done, gate MET with recorded limitations); Phase 3 in progress (F05/F06 Done; F07 Not
-  started; gate NOT MET); all other feature work is not started.
+  Done, gate MET with recorded limitations); Phase 3 complete (F05/F06/F07 Done, gate
+  MET with recorded limitations); Phase 4 is next (F08/F09 not started); all later feature
+  work is not started.
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
@@ -101,13 +107,13 @@ target PowerShell 7.6.11):**
 
 | Check | Result |
 |---|---|
-| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F06 completion slice (`C:\Temp\opencode\f06-verify.log`); hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f`, `a1133e7`, `12fc608`, `19520a3` and the F06 commit pending push) |
+| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F07 completion slice (`C:\Temp\opencode\f07-verify.log`); hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f`, `a1133e7`, `12fc608`, `19520a3`, `b9871da` and the F07 commit pending push) |
 | `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; only 5 pre-existing CIE warnings in full builds |
 | `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
-| `dotnet test NOVA.sln -c Release` | **245 passed, 0 failed** (`net10.0`): language 77, core 133 (navigation 6, settings 16, activity 10, architecture 7, language coordinator 16, conversation 15, vocabulary learning 15, capability registry 20, plan pipeline 28), capability boundary 17, persistence 18 |
+| `dotnet test NOVA.sln -c Release` | **269 passed, 0 failed** (`net10.0`): language 77, core 157 (navigation 6, settings 16, activity 10, architecture 9, language coordinator 16, conversation 15, vocabulary learning 15, capability registry 20, plan pipeline 28, authorization 22), capability boundary 17, persistence 18 |
 | `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
 | `src/NOVA.App` route smoke (`eng/smoke-phase1.ps1`) | **12/12 routes** exited 0, wrote `window-loaded`, isolated data dir recorded 12 `shell.start` events |
-| `src/NOVA.App` Assistant/Capabilities/Console UI Automation checks (`winapp ui`) | F03/F04 dialogue, F02 conversation, F17 vocabulary learning and F05 Capabilities browser verified; F06 Console verified proposal inspection, preflight pass with plan metadata and deny-by-default execution gate (`authorization_policy_unavailable`, 0 attempted steps) with privacy-minimized plan activity |
+| `src/NOVA.App` Assistant/Capabilities/Console UI Automation checks (`winapp ui`) | F03/F04 dialogue, F02 conversation, F17 vocabulary learning and F05 Capabilities browser verified; F06 Console verified proposal inspection/preflight; F07 Console verified permission-missing denial, explicit grant persistence, confirmation-required denial, exact-plan preview/issuance, single-use token consumption (`authorized`) and `implementation_unavailable` with privacy-minimized authorization/confirmation activity |
 | `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning) |
 | Pester `tests/PowerShell` | **11 passed, 0 failed** (Pester 6.3.0) |
 | `eng/check-powershell.ps1` | **0 findings** across 8 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
@@ -227,7 +233,20 @@ target PowerShell 7.6.11):**
   pipeline tests + conversation/capability execution-reference architecture guard, and
   updated F06 plan/spec, `CAPABILITY_CONTRACT.md`, `SECURITY_MODEL.md`, boundaries,
   hybrid architecture, observability, UX, test strategy, README and pack hashes. F06
-  **Done**; Phase 3 in progress, gate **NOT MET** (F07 not started).
+  **Done** (committed as `b9871da`); Phase 3 gate remained **NOT MET** at that point
+  (F07 not started).
+- F07 completion slice (2026-12-23, working tree based on `b9871da`) - added
+  `NOVA.Contracts.Authorization` permission/confirmation/audit contracts and service/store
+  ports, `NOVA.Core.Authorization` deny-by-default `PlanPolicyEngine`, versioned SQLite
+  `SqlitePermissionStore` (`DataDirectory/authorization/permissions.db`), declared-only
+  `PermissionService`, deterministic exact-plan previews and single-use expiring
+  hash-retained `ConfirmationService`, `PlanAuthorizer` with fresh permission loads and
+  privacy-safe `authorization` audit events, `AppServices` composition of permissions,
+  confirmations and production authorizer, Console permission grant/revoke and
+  exact-plan review/confirmation UI, 22 authorization tests and 2 architecture guards,
+  and updated F07 plan/spec, `CAPABILITY_CONTRACT.md`, `SECURITY_MODEL.md`, boundaries,
+  hybrid architecture, observability, UX, test strategy, data/memory, README and pack
+  hashes. F07 **Done**; Phase 3 complete, gate **MET** with recorded limitations.
 
 **Open decisions (from `docs/DECISION_REGISTER.md`)**
 1. ~~WinUI 3 / Windows App SDK support matrix~~ - **Resolved** by ADR-0001 + ADR-0003:
@@ -265,9 +284,12 @@ Phase 3 on 2026-12-22 with a metadata-only capability contract, built-in catalog
 declarative manifest loader, resolution guard, read-only Capabilities browser and tests.
 F06 was completed in Phase 3 on 2026-12-23 with typed plan contracts, registry-backed
 preflight validation, canonical plan hashing, a fail-closed executor (timeout,
-cancellation, progress and verification) and a read-only Console inspection page;
-production execution denies by default with no bound implementations. Phase 3 remains in
-progress and its gate is **NOT MET** until F07 is complete.
+cancellation, progress and verification) and Console inspection. F07 was completed in
+Phase 3 on 2026-12-23 with deny-by-default policy/permission enforcement, versioned
+SQLite explicit grants, exact-plan single-use expiring confirmation tokens,
+privacy-safe authorization audit records and Console permission/confirmation controls;
+the Phase 3 gate is **MET** with recorded limitations (no bound capability
+implementations until F08/F09).
 
 ---
 
@@ -278,7 +300,7 @@ progress and its gate is **NOT MET** until F07 is complete.
 | 0 | Repository and technical validation | spikes A-E, legacy audit, CI | **Complete** (2026-12-20) | Clean reproducible build, hybrid boundary proven, no unresolved critical security design; gate met with recorded limitations (hosted CI unrun, validated matrix Windows build 10.0.26300 x64 only, F29 packaging follow-up) |
 | 1 | Application foundation | F01, F26, F28 | **Complete** (2026-12-21) | Desktop shell starts, all 12 routes work, logs are privacy-safe, settings validate and recover last-known-good; gate met with recorded limitations |
 | 2 | Language and conversation | F02, F03, F04, F17 | **Complete** (2026-12-22) | Deterministic interpretation and isolated sessions; conversation surface separates text replies from NOT-executed proposals; clarification/context/correction flows; review-gated vocabulary learning with versioned SQLite persistence; no execution path from NLP alone; gate met with recorded limitations |
-| 3 | Capability and security core | F05, F06, F07 | **In progress** (F05/F06 Done; F07 not started) | F05 metadata-only registry resolves only registered/enabled/compatible capabilities; F06 preflight validates declarative plans and the fail-closed executor enforces deny-by-default authorization, ordered steps, timeout/cancellation, verification and typed outcomes; Phase 3 gate still **NOT MET** pending F07 policy/permission store and exact-plan confirmation |
+| 3 | Capability and security core | F05, F06, F07 | **Complete** (2026-12-23) | F05 metadata-only registry resolves only registered/enabled/compatible capabilities; F06 preflight validates declarative plans and the fail-closed executor enforces ordered steps, timeout/cancellation, verification and typed outcomes; F07 enforces deny-by-default permissions, declared-only explicit grants, risk-based exact-plan single-use expiring confirmations and privacy-safe audit decisions; gate met with recorded limitations (no bound production implementations yet) |
 | 4 | Hybrid execution and Windows foundation | F08, F09 | Not started | Approved PowerShell function runs; arbitrary command input rejected; crash/timeout tests pass |
 | 5 | First useful capabilities | F10, F11, F12, F13, F14 | Not started | User-visible value with permission and audit controls |
 | 6 | Personalization and UX depth | F15, F16, F24, F25, F30 | Not started | User can inspect/edit/clear stored data and operate all core flows accessibly |
@@ -305,7 +327,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F04 | Dialogue, clarification and context | P0 | 2 | **Done** | Idle context expiry (default 5 min via `TimeProvider`), explicit abandon preserving session and explicit correction clearing pending context; validation-aware accessible Assistant controls in `AssistantPage`; `language.session.expired`/`language.session.abandon`/`language.correct` privacy-safe audits; 3 new adapter dialogue tests + 7 new coordinator tests (151 total NOVA tests); UI Automation verified abandon/fresh request, invalid-slot re-ask, correction, reset; proposals never execute; CIE unmodified |
 | F05 | Capability registry | P0 | 3 | **Done** | `NOVA.Contracts.Capabilities` metadata/resolution/manifest contracts + `ICapabilityRegistry` (no execution members); `NOVA.Core.Capabilities` 7-entry built-in catalog, strict validator (bounds, identifiers/permissions, safe logical implementation references, confirmation for non-read-only, `Restricted` disabled), manifest loader from `DataDirectory/capabilities` (strict UTF-8/JSON schema 1, size/count caps, duplicate/dependency/cycle rejection, per-manifest atomic acceptance, no raw content echoed), `CapabilityRegistry` (only registered+enabled+compatible+dependency-available resolve; immutable snapshots; serialized atomic reload/cancellation; privacy-minimized `capabilities` activity with failure isolation); `CapabilitiesPage` read-only browser with filter/reload/diagnostics/metadata-only cards; 20 registry tests + architecture guard (216 total NOVA tests); UI Automation verified valid manifest acceptance, malicious manifest rejection diagnostics, filter and reload; CIE unmodified |
 | F06 | Planning and execution pipeline | P0 | 3 | **Done** | `NOVA.Contracts.Execution` typed plan/value/validation/validated-plan/authorization/execution/verification/progress contracts + `IPlanAuthorizer`/`IPlanStepVerifier`/`ICapabilityImplementation` ports and untrusted language/conversation mappings; `NOVA.Core.Execution` registry-backed preflight (schema/step/parameter/capability/dependency/cycle checks without raw-value echo), stable dependency order, tagged canonical SHA-256 plan/definition hashes, fail-closed executor (revalidation before/after authorization, all-implementations gate, ordered fail-fast steps, descriptor timeout, cooperative cancellation, progress/activity isolation, typed statuses/retry safety, verification failure hides outputs), `DenyAllPlanAuthorizer` (`authorization_policy_unavailable`), `PlanPipelineService`; `ConsolePage` read-only proposal/preflight/gate inspection; 28 plan pipeline tests + execution-boundary architecture guard (245 total NOVA tests); UI Automation verified preflight pass and default-deny gate with privacy-safe activity; CIE unmodified |
-| F07 | Authorization and confirmations | P0 | 3 | Not started | - |
+| F07 | Authorization and confirmations | P0 | 3 | **Done** | `NOVA.Contracts.Authorization` permission/confirmation/audit contracts + store/service/authorizer ports (no execution members); `NOVA.Core.Authorization` deny-by-default `PlanPolicyEngine` (tampered/restricted/unknown/privileged/elevated/invalid/missing-permission/missing-confirmation denial), versioned SQLite `SqlitePermissionStore` at `DataDirectory/authorization/permissions.db` (WAL, CHECK constraints, parameterized, corrupt/unsupported fail-closed), declared-only non-privileged `PermissionService`, deterministic exact-plan previews, `ConfirmationService` (opaque 32-byte tokens, only SHA-256 hashes in memory, 30-900 s lifetime/default 300 s, atomic single-use consume, separate replay/expired/mismatch/invalid outcomes, bounded capacity/purge, no token logging), `PlanAuthorizer` (fresh permission load, prerequisites before token consumption, fail-closed exceptions, privacy-safe `authorization` activity) and `AuthorizationSyntax`; `AppServices` composes `Permissions`/`Confirmations`/production-authorizer `Plans` with empty implementation registry; `ConsolePage` grant/revoke controls and exact-plan review/issuance/one-chance gate token handling; 22 authorization tests + 2 architecture guards (269 total NOVA tests); UI Automation verified permission-missing denial, grant persistence, confirmation-required denial, exact-plan preview/issuance, single-use token consumption (`authorized`) and `implementation_unavailable` with 0 attempted steps; CIE unmodified |
 | F08 | PowerShell automation host | P0 | 4 | Not started | - |
 | F09 | C# Windows integration layer | P0 | 4 | Not started | - |
 | F10 | Application launcher and catalog | P1 | 5 | Not started | - |
@@ -330,7 +352,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F29 | Update and packaging | P2 | 8 | Not started | Preflight `src/NOVA.App` MSIX publish verified (unsigned 60,226,900 bytes); signing, symbol packaging, clean-VM install/upgrade/rollback, packaged worker and support matrix remain |
 | F30 | Help, onboarding and capability discovery | P1 | 6 | Not started | - |
 
-**Feature total:** 30 - Done 8 (F01, F02, F03, F04, F05, F17, F26, F28), In progress 0, Not started 22.
+**Feature total:** 30 - Done 10 (F01, F02, F03, F04, F05, F06, F07, F17, F26, F28), In progress 0, Not started 20.
 
 ---
 
@@ -771,7 +793,7 @@ No later phase is claimed yet.
 
 ## Phase 3 - Capability and security core (F05, F06, F07)
 
-**Status:** In progress (F05 Done 2026-12-22; F06 Done 2026-12-23; F07 Not started)
+**Status:** Complete (F05 Done 2026-12-22; F06 Done 2026-12-23; F07 Done 2026-12-23; gate MET with recorded limitations)
 **Roadmap gate:** End-to-end test proves deny-by-default and exact-plan confirmation.
 
 ### F05 - Capability registry (P0) - Done (2026-12-22)
@@ -921,14 +943,15 @@ Completion evidence:
       hashes; see evidence log.
 
 Acceptance: **MET** - no step executes before preflight validation and authorization both
-succeed, and successful outputs are verified and reported; the production authorizer
-denies by default and no implementations are bound. Limitations: F07 owns production
-policy, permission store and exact-plan confirmation tokens; F08/F09 own PowerShell host
-and Windows adapters/implementations; executor is fail-fast with no automatic retries;
-no CLI surface yet (F22, decision 8 open); UI verification is automated UI Automation
-rather than a human Narrator/visual pass; local JSONL activity only.
+succeed, and successful outputs are verified and reported; at F06 completion the
+production authorizer denied by default and no implementations were bound. Limitations:
+F07 later supplied production policy, permission store and exact-plan confirmation
+tokens; F08/F09 own PowerShell host and Windows adapters/implementations; executor is
+fail-fast with no automatic retries; no CLI surface yet (F22, decision 8 open); UI
+verification is automated UI Automation rather than a human Narrator/visual pass; local
+JSONL activity only.
 
-### F07 - Authorization and confirmations (P0)
+### F07 - Authorization and confirmations (P0) - Done (2026-12-23)
 Build: policy engine denying by default; permission store; confirmation UI; plan-bound
 single-use approval tokens; audit decision records; least privilege and no elevation
 smuggling.
@@ -937,16 +960,102 @@ bulk-scope and privilege tests.
 Acceptance: a confirmation applies only to the exact reviewed operation and cannot be
 replayed for changed parameters.
 
-### Phase 3 exit gate
-- [ ] F05, F06, F07 complete by Definition of Done with acceptance evidence (F05 Done
-      2026-12-22; F06 Done 2026-12-23; F07 Not started)
-- [ ] Only registered, enabled, compatible capabilities resolve
-- [ ] No plan executes before preflight and authorization complete; verified results reported
-- [ ] Confirmation is exact-plan, single-use, non-replayable and expires/revokes safely
-- [ ] End-to-end test proves deny-by-default and exact-plan confirmation
-- [ ] Cross-cutting expectations recorded
+Delivered:
+- `NOVA.Contracts.Authorization`: `AuthorizationContract` schema `"1"`/limits (principal
+  128, permission 100, token 256, confirmation lifetime 30-900 s/default 300 s, max 256
+  retained token records, preview text 400), `AuthorizationAuditRecord`/
+  `PlanPolicyEvaluation`, `PermissionGrantRecord`/fail-closed `PermissionSnapshot`/
+  `PermissionMutationResult`/`IPermissionStore`/`IPermissionService`, and
+  `ConfirmationReversibility`/`ConfirmationValidationStatus`/`ConfirmationPreviewStep`/
+  `ConfirmationPreview`/`ConfirmationGrant`/`ConfirmationIssueResult`/
+  `ConfirmationValidationResult`/`IConfirmationService`. No execution members or
+  process/PowerShell APIs.
+- `NOVA.Core.Authorization`: `AuthorizationSyntax` (principal/permission validation,
+  privilege and elevation detection, safe bounded text/codes/actors/messages, risk
+  consequences), `PlanPolicyEngine` (deny-by-default validation of schema, canonical and
+  definition hashes, step limits, known/non-`Restricted` risk, permission validity/
+  no-privilege, principal validity, no elevation context, fresh matching permission
+  snapshot, all required grants and exact-plan confirmation for every non-read-only plan;
+  deterministic missing-permission reporting and structured audit record),
+  `SqlitePermissionStore` (versioned SQLite schema v1 at
+  `DataDirectory/authorization/permissions.db`, WAL, CHECK constraints, parameterized
+  statements, transactional mutations, corrupt/unsupported/invalid fail-closed),
+  `PermissionService` (declared-only non-privileged grants, filters undeclared/foreign/
+  privileged stored rows, store failure/null fail-closed, safe `authorization.permission`
+  activity with failure isolation), `ConfirmationService` (deterministic previews with
+  target/scope/parameters/consequences/reversibility/bulk-scope disclosure; SHA-256
+  token-hash-only memory store; opaque 32-byte base64url tokens; 30-900 s lifetime;
+  atomic single-use consume; distinct missing/invalid/expired/replayed/plan-mismatch/
+  principal-mismatch outcomes without consuming valid grants; capacity/purge; safe
+  `authorization.confirmation.issue`/`validate` activity), and `PlanAuthorizer` (fresh
+  permission snapshot per decision, prerequisites before token consumption, non-
+  cancellation exceptions return `authorization_failed` deny, caller cancellation
+  rethrown, safe `authorization.plan.decision` activity; audit failures do not alter
+  decisions).
+- `NOVA.App`: `AppServices` composes `Permissions` with `SqlitePermissionStore` under
+  `DataDirectory/authorization`, `Confirmations` with Activity, and `Plans` with
+  `PlanAuthorizer` plus empty `CapabilityImplementationRegistry`; `DenyAllPlanAuthorizer`
+  remains available for fail-closed defaults. `ConsolePage` adds declared-permission
+  Grant/Revoke controls for `local-user`, deterministic exact-plan review preview,
+  `Confirm exact reviewed plan` issuance with expiry display and no token display, and
+  one-gate-check token presentation/clearing bound to the current plan hash/principal;
+  execution results show authorization reason/missing permissions and zero attempted
+  steps with accessible labels.
+- Tests: `NOVA.Core.Tests.AuthorizationTests` (22 tests) covers the required matrix and
+  edge cases below; `ArchitectureBoundaryTests` adds authorization-contract and
+  permission-layer independence guards (9 architecture tests). Total NOVA tests **269
+  passed, 0 failed** (`NOVA.Language.Tests` 77, `NOVA.Core.Tests` 157,
+  `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18).
 
-**Gate status:** NOT MET - Phase 3 in progress (F05/F06 Done; F07 not started).
+Completion evidence:
+- [x] Policy engine, versioned SQLite permission store/service, required-permission and
+      restriction checks, deterministic exact-plan confirmation previews, single-use
+      expiring plan/principal-bound tokens, production authorizer and privacy-safe audit
+      records implemented; unknown permissions, privileged/elevation and restricted
+      operations are denied by default.
+- [x] Allow/deny matrix, confirmation-required risk tiers, expired confirmation, changed
+      plan hash/parameters, revoked permission, bulk-scope, privilege/elevation,
+      tampered/invalid plans, store corruption/failures, replay/concurrency/capacity,
+      privacy and executor integration tests pass; missing prerequisites never consume a
+      valid token.
+- [x] Console permission/confirmation UI verified by `winapp ui` UI Automation on
+      isolated data: permission-missing denial, grant persistence, confirmation-required
+      denial, exact-plan preview/issuance, single-use token consumption (`authorized`)
+      and `implementation_unavailable` with 0 attempted steps; activity contains only
+      plan hashes, principals, counts, codes, timestamps and risk/confirmation flags (no
+      token or raw parameter content).
+- [x] Full local pipeline **PASS** (`C:\Temp\opencode\f07-verify.log`): pack 96/96;
+      Debug/Release builds 0 errors and 0 NOVA warnings (5 pre-existing CIE warnings);
+      NOVA tests **269 passed, 0 failed**; CIE **191 passed** unmodified; Spikes A-E
+      PASS; unsigned development MSIX publish; smoke 12/12; Pester 11/0; PSScriptAnalyzer
+      0 findings across 8 files.
+- [x] Updated F07 plan/spec, `CAPABILITY_CONTRACT.md`, `SECURITY_MODEL.md`, component
+      boundaries, hybrid architecture, observability, UX, test strategy, data/memory,
+      README and pack hashes; see evidence log.
+
+Acceptance: **MET** - permissions are explicit, declared, rechecked from storage on every
+decision and deny by default; confirmations apply only to the exact reviewed canonical
+plan hash and principal, are single-use and expiring, and cannot be replayed for changed
+parameters or bulk scope. Limitations: confirmation token hashes are in-memory only
+(restart invalidates approvals); permission DB is local plaintext SQLite without
+encryption/export/retention UI yet (F27/F29); privileged/credential grants are
+deliberately unsupported; no capability implementation is bound so authorized plans
+stop at `implementation_unavailable` (F08/F09); no CLI surface yet (F22, decision 8
+open); UI verification is automated UI Automation rather than a human Narrator/visual
+pass; local JSONL activity only; validated on Windows x64 build `10.0.26300` only.
+
+### Phase 3 exit gate
+- [x] F05, F06, F07 complete by Definition of Done with acceptance evidence (F05 Done
+      2026-12-22; F06 Done 2026-12-23; F07 Done 2026-12-23)
+- [x] Only registered, enabled, compatible capabilities resolve
+- [x] No plan executes before preflight and authorization complete; verified results reported
+- [x] Confirmation is exact-plan, single-use, non-replayable and expires/revokes safely
+- [x] End-to-end test proves deny-by-default and exact-plan confirmation
+- [x] Cross-cutting expectations recorded
+
+**Gate status:** MET (2026-12-23) with recorded limitations - Phase 3 complete; Phase 4
+(F08/F09) is next. No production capability implementation is bound yet, so authorized
+plans fail closed at `implementation_unavailable` with 0 attempted steps.
 
 ---
 
@@ -1618,5 +1727,30 @@ slice; keep commits, commands, test counts and limitations exact.
   valid, plan hash, `LowImpactWrite`, confirmation required); `Check execution gate`
   showed `Execution denied` / `authorization_policy_unavailable` with 0 attempted steps
   and retry safe; `activity.jsonl` recorded privacy-minimized `plan.preflight`,
-  `plan.authorization` and `plan.execution` events with no raw values. F06 **Done**;
-  Phase 3 in progress, gate **NOT MET** (F07 not started).
+  `plan.authorization` and `plan.execution` events with no raw values. F06 **Done**
+  (committed as `b9871da`); Phase 3 remained in progress, gate **NOT MET** at that point
+  (F07 not started).
+- **2026-12-23 - F07 completion verification (working tree based on `b9871da`).**
+  Full local pipeline `eng/verify-phase0.ps1 -WorkerPwsh C:\Temp\opencode\pwsh-7.6.11\pwsh.exe`
+  **PASS** (`C:\Temp\opencode\f07-verify.log`): pack 96/96; Debug/Release builds 0 errors,
+  0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **269 passed, 0 failed**
+  (`NOVA.Language.Tests` 77, `NOVA.Core.Tests` 157 = 6 navigation + 16 settings + 10
+  activity + 9 architecture + 16 language coordinator + 15 conversation + 15 vocabulary
+  learning + 20 capability registry + 28 plan pipeline + 22 authorization,
+  `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18); CIE
+  **191 passed** unmodified; Spikes A-E PASS; MSIX publish produced an unsigned
+  development package (non-fatal `mspdbcmf.exe` warning); Pester 11/0; PSScriptAnalyzer 0
+  findings across 8 files. `eng/smoke-phase1.ps1`: 12/12 routes exit 0 with
+  `window-loaded` and 12 `shell.start` records (`C:\Temp\opencode\f07-smoke.log`).
+  Console `winapp ui` walkthrough on isolated data (`C:\Temp\opencode\f07-uia\`):
+  Assistant `open notepad` produced a NOT-executed proposal; Console preflight passed
+  with plan hash `4f3b0913...add087` and required `application.launch`; gate denied
+  `permission_missing` (0 attempted steps); granting `application.launch` persisted in
+  the SQLite permission store and recorded `authorization.permission`; gate then denied
+  `confirmation_required`; creating and confirming the exact-plan review issued an
+  expiring in-memory token; the single gate check consumed it (`confirmation_valid`),
+  recorded `authorization.plan.decision` allowed and then `implementation_unavailable`
+  with 0 attempted steps because no implementation is bound. `activity.jsonl` held only
+  plan hash, safe principal, counts, codes, timestamps and risk/confirmation flags; no
+  token or raw parameter content was logged. F07 **Done**; Phase 3 complete, gate
+  **MET** with recorded limitations (Phase 4 / F08-F09 next).

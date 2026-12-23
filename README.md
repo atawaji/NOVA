@@ -38,22 +38,29 @@ recognition (as declarative intent hints for otherwise-unknown utterances that n
 execute), while suggested, observed, rejected and forgotten phrases remain inert. Phase 2
 gate is **MET** (2026-12-22) with recorded limitations.
 
-**Phase 3 (capability and security core) is in progress; F05 (capability registry) is Done
-as of 2026-12-22 and F06 (planning and execution pipeline) is Done as of 2026-12-23.**
-`NOVA.Contracts.Capabilities` and `NOVA.Core.Capabilities` provide typed capability
-metadata, seven built-in metadata entries, strict declarative manifest loading from
-`DataDirectory/capabilities`, immutable snapshots, dependency/cycle and compatibility
-validation, and resolution of only registered, enabled, compatible capabilities. The
-Capabilities route hosts a read-only metadata browser with diagnostics and reload; it
-never executes or binds an implementation. `NOVA.Contracts.Execution` and
-`NOVA.Core.Execution` add typed declarative plan contracts, registry-backed preflight
-validation, dependency resolution, canonical SHA-256 plan/definition hashes, and a
-fail-closed executor with timeout, cooperative cancellation, progress, output
-verification and typed outcomes; production composition uses a deny-by-default
-authorizer and no bound implementations. The Console route hosts a read-only proposal
-and plan inspector with preflight and execution-gate denial reporting. F07
-(authorization/confirmations) is Not started, so the Phase 3 gate is **NOT MET**.
-The code under `spikes/` is validation code only.
+**Phase 3 (capability and security core) is complete as of 2026-12-23, gate MET with
+recorded limitations. F05 (capability registry) is Done as of 2026-12-22 and F06
+(planning and execution pipeline) is Done as of 2026-12-23.** `NOVA.Contracts.Capabilities`
+and `NOVA.Core.Capabilities` provide typed capability metadata, seven built-in metadata
+entries, strict declarative manifest loading from `DataDirectory/capabilities`, immutable
+snapshots, dependency/cycle and compatibility validation, and resolution of only
+registered, enabled, compatible capabilities. The Capabilities route hosts a read-only
+metadata browser with diagnostics and reload; it never executes or binds an
+implementation. `NOVA.Contracts.Execution` and `NOVA.Core.Execution` add typed declarative
+plan contracts, registry-backed preflight validation, dependency resolution, canonical
+SHA-256 plan/definition hashes, and a fail-closed executor with timeout, cooperative
+cancellation, progress, output verification and typed outcomes. **F07 (authorization and
+confirmations) is Done as of 2026-12-23:** `NOVA.Contracts.Authorization` and
+`NOVA.Core.Authorization` add a deny-by-default policy engine, validated explicit
+permission grants persisted per principal in versioned SQLite at
+`DataDirectory/authorization/permissions.db`, deterministic exact-plan previews and
+single-use expiring confirmation tokens bound to the canonical plan hash/principal and
+retained only as hashes in memory, and privacy-safe authorization audit records. The
+Console route now exposes declared-permission Grant/Revoke controls and exact-plan
+preview/confirmation review, presents an issued token only to one matching execution-gate
+check and clears it; production composition binds no capability implementations yet, so
+authorized plans still stop at `implementation_unavailable` with no attempted steps
+(F08/F09). The code under `spikes/` is validation code only.
 
 Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 
@@ -73,15 +80,19 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
   `DataDirectory/learning/vocabulary.db`; encryption at rest, export/backup and retention
   controls remain later hardening work (F27/F29/F16 where applicable). Learning matches
   exact phrases only and has no CLI surface yet.
-- Capability metadata and planning are fail-closed: built-in entries and optional local
-  `DataDirectory/capabilities/*.json` manifests are validated and browsable, plans pass
-  registry-backed preflight and canonical hashing, and the executor enforces timeout,
-  cancellation, progress and verification. Production authorization denies every plan
-  (`authorization_policy_unavailable`) and no capability implementation, confirmation
-  token or Windows/PowerShell adapter is bound yet (F07/F08/F09), and manifests are
-  unsigned until F23's trust model. Manifest compatibility uses the current runtime
-  platform/OS version/architecture and a single declared capability version. There is no
-  capability or plan CLI yet (F22).
+- Capability metadata, planning and authorization are fail-closed: built-in entries and
+  optional local `DataDirectory/capabilities/*.json` manifests are validated and
+  browsable, plans pass registry-backed preflight and canonical hashing, and the executor
+  enforces timeout, cancellation, progress and verification. Authorization now requires
+  explicit validated permission grants and exact-plan single-use confirmation for
+  side-effecting plans, and denies unknown/restricted/privileged/elevated cases by
+  default; tokens are retained only as SHA-256 hashes in memory and are never logged.
+  No capability implementation or Windows/PowerShell adapter is bound yet (F08/F09), so
+  authorized plans stop at `implementation_unavailable`; manifests are unsigned until
+  F23's trust model. The permission database is local plaintext SQLite without
+  encryption-at-rest/export controls yet (F27/F29). Manifest compatibility uses the
+  current runtime platform/OS version/architecture and a single declared capability
+  version. There is no capability or plan CLI yet (F22).
 
 ## Repository layout
 
@@ -91,10 +102,10 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 | `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans, ADRs and Phase 0 reports). Start at its `README.md`. |
 | `CIE/` | Vendored Custom Intent Engine - deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
 | `src/NOVA.App/` | WinUI 3 desktop shell (`net10.0-windows10.0.19041.0`, x64, unpackaged self-contained Windows App SDK; MSIX publish profile via CLI): shell navigation, Dashboard/Activity/Settings/Capabilities/Console pages, Assistant conversation surface, placeholders, `AppServices` composition root. |
-| `src/NOVA.Contracts/` | Shared contracts: `Capabilities/` (capability metadata, resolution/manifest results, `ICapabilityRegistry`), `Execution/` (plan drafts/validation/validated plans, authorization/execution/verification/progress contracts and ports), `Language/` (`ILanguageService`, `InterpretationEnvelope`, `LanguageInteractionResult`, session-action results), `Conversation/` (entry kinds, action cards, snapshots, progress), `Learning/` (review states, vocabulary/correction snapshots v1, learning results and service/adapter ports), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
-| `src/NOVA.Core/` | Application services (`net10.0`): route registry/navigation, validated settings with last-known-good recovery, privacy-minimized activity/audit with redaction, retention and export, the capability registry with built-in metadata and strict declarative manifest loading, the language interpretation coordinator (timeout/cancellation/recovery, idle expiry, abandon/correction), the conversation service (session-scoped in-memory history, replies, action cards, progress), vocabulary learning (review-gated service plus versioned SQLite database), and the plan pipeline (preflight validator, dependency resolver, canonical hashing, fail-closed executor and pipeline service). |
+| `src/NOVA.Contracts/` | Shared contracts: `Capabilities/` (capability metadata, resolution/manifest results, `ICapabilityRegistry`), `Execution/` (plan drafts/validation/validated plans, authorization/execution/verification/progress contracts and ports), `Authorization/` (permission grants/snapshots/store/service ports, exact-plan previews, single-use confirmation tokens, audit decision records), `Language/` (`ILanguageService`, `InterpretationEnvelope`, `LanguageInteractionResult`, session-action results), `Conversation/` (entry kinds, action cards, snapshots, progress), `Learning/` (review states, vocabulary/correction snapshots v1, learning results and service/adapter ports), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
+| `src/NOVA.Core/` | Application services (`net10.0`): route registry/navigation, validated settings with last-known-good recovery, privacy-minimized activity/audit with redaction, retention and export, the capability registry with built-in metadata and strict declarative manifest loading, the language interpretation coordinator (timeout/cancellation/recovery, idle expiry, abandon/correction), the conversation service (session-scoped in-memory history, replies, action cards, progress), vocabulary learning (review-gated service plus versioned SQLite database), the plan pipeline (preflight validator, dependency resolver, canonical hashing, fail-closed executor and pipeline service), and authorization (deny-by-default policy engine, SQLite permission store/service, exact-plan preview/single-use expiring confirmation service and production plan authorizer). |
 | `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` and the learning store port (`CieLanguageService`, `InterpretationMapper`, `CreateDefault()`), including the approved-phrase recognition bridge; the only NOVA project referencing CIE. |
-| `tests/NOVA.Core.Tests/` | Navigation, settings, activity, capability registry, plan pipeline, language coordinator, conversation, vocabulary learning and architecture-boundary tests (133). |
+| `tests/NOVA.Core.Tests/` | Navigation, settings, activity, capability registry, plan pipeline, authorization/confirmation, language coordinator, conversation, vocabulary learning and architecture-boundary tests (157). |
 | `tests/NOVA.Language.Tests/` | Contract, integration, disambiguation, failure, concurrency, dialogue/context, vocabulary learning and architecture tests (77). |
 | `spikes/NOVA.Spike.PowerShell/` | Spike A: in-process SDK vs out-of-process worker protocol prototype, worker script and allowlisted module. |
 | `spikes/NOVA.Spike.WinUI/` | Spike B: minimal WinUI 3 app for Release build, local launch and MSIX publish validation. |
@@ -121,7 +132,7 @@ PSScriptAnalyzer `1.25.0`, and the Spike A target uses PowerShell `7.6.11`.
 
 ```powershell
 dotnet build NOVA.sln
-dotnet test  NOVA.sln            # NOVA tests (net10.0), 245 at time of writing
+dotnet test  NOVA.sln            # NOVA tests (net10.0), 269 at time of writing
 
 dotnet test  CIE/CIE.sln         # CIE suite (net8.0), 191 tests; CIE's global.json selects SDK 8
 

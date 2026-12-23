@@ -6,6 +6,7 @@ using NOVA.Contracts.Learning;
 using NOVA.Contracts.Navigation;
 using NOVA.Contracts.Settings;
 using NOVA.Core.Activity;
+using NOVA.Core.Authorization;
 using NOVA.Core.Capabilities;
 using NOVA.Core.Conversation;
 using NOVA.Core.Execution;
@@ -50,9 +51,16 @@ public static class AppServices
     /// <summary>Outcome of the most recent capability manifest load.</summary>
     public static CapabilityRegistryLoadResult CapabilitiesLoadResult { get; private set; } = null!;
 
+    /// <summary>Explicit permission grants backed by the local authorization database.</summary>
+    public static PermissionService Permissions { get; private set; } = null!;
+
+    /// <summary>Exact-plan review previews and single-use expiring confirmation tokens.</summary>
+    public static ConfirmationService Confirmations { get; private set; } = null!;
+
     /// <summary>
     /// Plan validation and authorized-execution service. Production composition uses the
-    /// deny-by-default authorizer and no bound capability implementations until F07/F08/F09.
+    /// deny-by-default authorization policy, persistent permissions and exact-plan
+    /// confirmations, with no bound capability implementations until F08/F09.
     /// </summary>
     public static PlanPipelineService Plans { get; private set; } = null!;
 
@@ -145,9 +153,14 @@ public static class AppServices
             languageAdapter,
             Activity);
         Conversation = new ConversationService(Language);
+        Permissions = new PermissionService(
+            Capabilities,
+            new SqlitePermissionStore(Path.Combine(DataDirectory, "authorization", "permissions.db")),
+            Activity);
+        Confirmations = new ConfirmationService(activity: Activity);
         Plans = new PlanPipelineService(
             Capabilities,
-            authorizer: new DenyAllPlanAuthorizer(),
+            authorizer: new PlanAuthorizer(Permissions, Confirmations, activity: Activity),
             implementations: new CapabilityImplementationRegistry(),
             activity: Activity);
         Vocabulary = new VocabularyLearningService(

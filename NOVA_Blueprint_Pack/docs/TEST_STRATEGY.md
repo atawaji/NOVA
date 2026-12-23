@@ -234,5 +234,33 @@ Results:
 | `winapp ui` F06 Console walkthrough | Assistant proposal inspected on Console; preflight passed with plan hash/risk/confirmation; execution gate denied by default (`authorization_policy_unavailable`, 0 attempted steps); activity recorded privacy-minimized plan events |
 | Pester / PSScriptAnalyzer / pack | 11 passed / 0 failed; 0 findings across 8 PowerShell files; 96/96 pack hashes verified |
 
-F06 coverage includes stable dependency ordering, canonical hash stability across parameter ordering and change with values, schema/step/identifier/parameter/capability/dependency validation without echoing raw values, language and conversation action-card mapping, authorized ordered execution with verification/progress/privacy-safe audit, deny-by-default before implementation lookup, fail-closed authorizer exceptions/null decisions, tampered-plan and capability-definition-change rejection, missing-implementation gating, partial failure, retry safety and idempotency, idempotent timeout vs non-idempotent unknown-outcome timeout, pre-cancellation and cancellation during authorization/idempotent/non-idempotent steps, unknown outcome and exception redaction, verifier rejection paths (undeclared/wrong-type/missing/throwing), verification failure after success, activity/progress failure isolation, concurrent executions and an architecture guard that conversation/capability layers do not reference execution namespaces. Test safety uses fake implementations/authorizers, temporary or in-memory activity and isolated data; no real OS capability was executed. Limitations: production authorizer denies all plans and no implementations are bound (F07/F08/F09); no automatic retries; UI walkthrough is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
+F06 coverage includes stable dependency ordering, canonical hash stability across parameter ordering and change with values, schema/step/identifier/parameter/capability/dependency validation without echoing raw values, language and conversation action-card mapping, authorized ordered execution with verification/progress/privacy-safe audit, deny-by-default before implementation lookup, fail-closed authorizer exceptions/null decisions, tampered-plan and capability-definition-change rejection, missing-implementation gating, partial failure, retry safety and idempotency, idempotent timeout vs non-idempotent unknown-outcome timeout, pre-cancellation and cancellation during authorization/idempotent/non-idempotent steps, unknown outcome and exception redaction, verifier rejection paths (undeclared/wrong-type/missing/throwing), verification failure after success, activity/progress failure isolation, concurrent executions and an architecture guard that conversation/capability layers do not reference execution namespaces. Test safety uses fake implementations/authorizers, temporary or in-memory activity and isolated data; no real OS capability was executed. At F06 completion limitations were: production authorizer denied all plans and no implementations were bound (F07 later supplied policy/confirmations; F08/F09 still own `implementation_unavailable`); no automatic retries; UI walkthrough is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
+
+## F07 test baseline (2026-12-23)
+Environment: same validated Windows x64 build `10.0.26300` host.
+
+Commands (from repository root):
+
+```powershell
+dotnet build NOVA.sln -c Debug
+dotnet build NOVA.sln -c Release
+dotnet test NOVA.sln -c Release --no-build
+dotnet test CIE/CIE.sln
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
+winapp ui inspect -a <pid> --depth 12
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>\pwsh.exe
+```
+
+Results:
+
+| Layer | Result |
+|---|---|
+| `dotnet build NOVA.sln` Debug/Release | 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings) |
+| `dotnet test NOVA.sln -c Release` | **269 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 77, `NOVA.Core.Tests` 157 (6 navigation, 16 settings, 10 activity, 9 architecture boundary, 16 language coordinator, 15 conversation, 15 vocabulary learning, 20 capability registry, 28 plan pipeline, 22 authorization), `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
+| `eng/smoke-phase1.ps1` | 12/12 routes exited 0, wrote `window-loaded`, isolated data dir contained 12 `shell.start` records |
+| `winapp ui` F07 Console walkthrough | permission-missing gate denial; grant persisted; confirmation-required denial; deterministic exact-plan preview; exact-plan token issued and consumed once; authorized plan stopped at `implementation_unavailable` with 0 attempted steps; privacy-safe authorization activity |
+| Pester / PSScriptAnalyzer / pack | 11 passed / 0 failed; 0 findings across 8 PowerShell files; 96/96 pack hashes verified |
+
+F07 coverage includes the allow/deny matrix, confirmation requirement for every non-read-only risk tier, invalid/empty/oversized/tampered plans, invalid schema/hash/definition changes, unknown/restricted risk, invalid principals, failed/mismatched/stale permission snapshots, unknown/privileged permission rejection and filtering, elevation context rejection, declared-only grants, SQLite persistence/revocation, corrupt/future-schema/invalid store fail-closed behavior, store exceptions/null returns, activity privacy/isolation/cancellation, deterministic exact-plan previews with target/scope/consequences/reversibility/bulk-scope disclosure, lifetime bounds and preview matching, missing/invalid/expired/replayed/plan-mismatch/principal-mismatch handling without burning valid tokens, changed parameters and multi-step scope invalidation, bounded capacity/expiry purge, concurrent single-use consumption and plan isolation, privacy-safe confirmation activity, live revocation/replay/exact-binding, fail-closed authorizer exceptions/cancellation/audit failures, executor integration with no token consumption on prerequisite denial, and architecture guards for authorization contracts and permission-layer execution independence. Test safety uses temporary SQLite databases, fake stores/activity/clocks and fake implementations; no real OS capability was executed. Limitations: tokens are in-memory only per process; permission database is local unencrypted SQLite with no export/encryption/retention UI yet (F27/F29); privileged/credential permissions are deliberately unsupported; no production capability implementation is bound until F08/F09 so authorized plans stop at `implementation_unavailable`; no CLI yet (F22); UI walkthrough is automated UI Automation rather than a human Narrator/visual pass; local JSONL activity only.
 

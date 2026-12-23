@@ -9,9 +9,9 @@ namespace NOVA.Core.Execution;
 /// <summary>
 /// Application-facing plan pipeline service. It exposes declarative plan preflight
 /// validation and the authorized executor gate while recording privacy-minimized
-/// planning audit events. No implementation is bound in production yet and the
-/// default authorizer denies every plan, so this service validates and reports but
-/// cannot execute a capability until F07/F08/F09 supply policy and adapters.
+/// planning audit events. Callers supply the authorization gate; when omitted the
+/// executor still denies every plan. Production composes the F07 policy authorizer,
+/// while capability implementations remain unbound until F08/F09.
 /// </summary>
 public sealed class PlanPipelineService
 {
@@ -72,7 +72,7 @@ public sealed class PlanPipelineService
 
     /// <summary>
     /// Executes a canonical validated plan through the preflight and authorization
-    /// gate. The default configuration denies all plans.
+    /// gate. When no authorizer is supplied the default configuration denies all plans.
     /// </summary>
     /// <param name="request">Execution request containing the validated plan.</param>
     /// <param name="progress">Optional progress receiver.</param>

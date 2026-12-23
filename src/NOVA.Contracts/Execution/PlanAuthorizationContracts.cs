@@ -3,8 +3,8 @@ namespace NOVA.Contracts.Execution;
 /// <summary>
 /// Request sent to the plan authorization port. Authorization decisions are bound to
 /// the exact canonical plan and are always required before any step may execute.
-/// Production policy, confirmations and policy storage belong to F07; F06 supplies
-/// the deny-by-default gate and this contract.
+/// Production policy, permission storage and exact-plan confirmations are supplied
+/// by the F07 authorizer; the F06 deny-by-default gate remains the fail-closed default.
 /// </summary>
 /// <param name="Plan">Canonical validated plan.</param>
 /// <param name="PrincipalId">Principal requesting execution.</param>
@@ -66,9 +66,9 @@ public sealed record PlanAuthorizationDecision
 }
 
 /// <summary>
-/// Authorization gate for validated plans. A production implementation must validate
-/// permissions, risk policy and exact-plan confirmation (F07); the executor fails
-/// closed when no authorizer is configured or when authorization throws.
+/// Authorization gate for validated plans. The production authorizer validates
+/// permissions, risk policy and exact-plan confirmation; the executor fails closed
+/// when no authorizer is configured or when authorization throws.
 /// </summary>
 public interface IPlanAuthorizer
 {

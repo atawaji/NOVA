@@ -14,7 +14,7 @@
                 <TextBlock Style="{StaticResource NovaPageTitleStyle}" Text="Console" />
                 <TextBlock
                     Style="{StaticResource NovaSecondaryTextStyle}"
-                    Text="Inspect the latest Assistant proposal and validate it against the capability registry before any approval or execution. Preflight only validates declarative plans; nothing on this page is approved or executed automatically." />
+                    Text="Inspect the latest Assistant proposal, validate it against the capability registry, review explicit permissions and any exact-plan confirmation before checking the execution gate. Nothing on this page is approved or executed automatically." />
                 <TextBlock
                     x:Name="SummaryText"
                     Margin="0,4,0,0"
