@@ -18,9 +18,9 @@ namespace NOVA.Pages;
 /// validation through the shared application service, manages explicit permission
 /// grants for the local principal, builds exact-plan review previews and issues
 /// single-use confirmation tokens for the reviewed plan before checking the
-/// execution gate. Production composition binds no capability implementations yet,
-/// so authorized plans still cannot change system state; the page never invents
-/// plans or invokes adapters.
+/// execution gate. Production composition binds only the read-only system information
+/// and approved application launch capabilities; other capabilities fail closed and
+/// the page never invents plans or invokes adapters.
 /// </summary>
 public sealed partial class ConsolePage : Page
 {

@@ -5,6 +5,7 @@ using NOVA.Contracts.Language;
 using NOVA.Contracts.Learning;
 using NOVA.Contracts.Navigation;
 using NOVA.Contracts.Settings;
+using NOVA.Contracts.Windows;
 using NOVA.Core.Activity;
 using NOVA.Core.Authorization;
 using NOVA.Core.Capabilities;
@@ -15,6 +16,8 @@ using NOVA.Core.Learning;
 using NOVA.Core.Navigation;
 using NOVA.Core.Settings;
 using NOVA.Language;
+using NOVA.Windows;
+using NOVA.Windows.Capabilities;
 
 namespace NOVA.Services;
 
@@ -59,10 +62,30 @@ public static class AppServices
 
     /// <summary>
     /// Plan validation and authorized-execution service. Production composition uses the
-    /// deny-by-default authorization policy, persistent permissions and exact-plan
-    /// confirmations, with no bound capability implementations until F08/F09.
+    /// deny-by-default authorization policy, persistent permissions, exact-plan
+    /// confirmations and the F09 Windows capability bindings for read-only system
+    /// information and approved application launch; remaining capabilities fail closed
+    /// at the implementation gate.
     /// </summary>
     public static PlanPipelineService Plans { get; private set; } = null!;
+
+    /// <summary>OS capability detection report for the Windows integration layer.</summary>
+    public static OperatingSystemCapabilityDetector OperatingSystemCapabilities { get; private set; } = null!;
+
+    /// <summary>Read-only system information adapter.</summary>
+    public static ISystemInfoAdapter SystemInfo { get; private set; } = null!;
+
+    /// <summary>Application lifecycle adapter for approved resolved executables.</summary>
+    public static IApplicationLifecycleAdapter ApplicationLifecycle { get; private set; } = null!;
+
+    /// <summary>Bounded shell integration adapter for known user folders.</summary>
+    public static IShellIntegrationAdapter ShellIntegration { get; private set; } = null!;
+
+    /// <summary>Bounded local notification adapter.</summary>
+    public static INotificationAdapter Notifications { get; private set; } = null!;
+
+    /// <summary>Approved application identifier resolver.</summary>
+    public static IApplicationResolver ApplicationCatalog { get; private set; } = null!;
 
     /// <summary>Outcome of the initial vocabulary learning database load.</summary>
     public static VocabularyPersistenceResult VocabularyLoadResult { get; private set; } = null!;
@@ -158,10 +181,19 @@ public static class AppServices
             new SqlitePermissionStore(Path.Combine(DataDirectory, "authorization", "permissions.db")),
             Activity);
         Confirmations = new ConfirmationService(activity: Activity);
+        OperatingSystemCapabilities = new OperatingSystemCapabilityDetector();
+        SystemInfo = new WindowsSystemInfoAdapter();
+        ApplicationLifecycle = new WindowsApplicationLifecycleAdapter();
+        ShellIntegration = new WindowsShellIntegrationAdapter();
+        Notifications = new WindowsNotificationAdapter();
+        ApplicationCatalog = new WindowsApplicationCatalog();
+        var implementations = new CapabilityImplementationRegistry();
+        implementations.Register(new SystemInfoCapability(SystemInfo));
+        implementations.Register(new ApplicationLaunchCapability(ApplicationCatalog, ApplicationLifecycle));
         Plans = new PlanPipelineService(
             Capabilities,
             authorizer: new PlanAuthorizer(Permissions, Confirmations, activity: Activity),
-            implementations: new CapabilityImplementationRegistry(),
+            implementations: implementations,
             activity: Activity);
         Vocabulary = new VocabularyLearningService(
             languageAdapter,

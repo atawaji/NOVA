@@ -3,7 +3,8 @@
 Native Windows assistant and automation environment with a deliberately hybrid
 runtime: **C#/.NET owns the durable application, contracts, state, orchestration and
 safety boundaries; PowerShell is a first-class automation plane**, reached only through
-the NOVA PowerShell host once that component exists.
+the NOVA PowerShell host (implemented at the runtime boundary; no PowerShell-backed
+capability is bound yet).
 
 ## Status
 
@@ -58,9 +59,16 @@ single-use expiring confirmation tokens bound to the canonical plan hash/princip
 retained only as hashes in memory, and privacy-safe authorization audit records. The
 Console route now exposes declared-permission Grant/Revoke controls and exact-plan
 preview/confirmation review, presents an issued token only to one matching execution-gate
-check and clears it; production composition binds no capability implementations yet, so
-authorized plans still stop at `implementation_unavailable` with no attempted steps
-(F08/F09). **F08 (PowerShell automation host) is Done as of 2026-12-24:** the new
+check and clears it. **F09 (C# Windows integration layer) is Done as of 2026-12-24:**
+`NOVA.Contracts.Windows` defines schema v1 typed adapter contracts/outcomes and
+`NOVA.Windows` implements read-only system info, allowlisted application launch
+(existing `.exe`, no arguments/shell execution), bounded known-folder shell integration,
+escaped local notification adapters, OS capability detection and `system.info.read` /
+`application.launch` capability bridges. `AppServices` registers only those two
+implementations through the deny-by-default registry/authorization/executor path, so
+authorized plans for those capabilities can execute while all other capabilities fail
+closed at `implementation_unavailable`. **F08 (PowerShell automation host) is Done as of
+2026-12-24:** the new
 `NOVA.PowerShell` library implements the production out-of-process `pwsh 7.6.11` worker
 host with integrity-pinned module catalog, named approved function allowlist, typed
 parameters, strict length-limited JSON-line protocol, host-side output-schema
@@ -68,8 +76,7 @@ validation, constrained environment/paths, defense-in-depth cmdlet policy blocks
 capture/redaction, bounded worker pool/queue, timeout/cancellation/crash recycle,
 circuit breaker/health snapshot and privacy-safe audit, plus packaged worker and
 harmless `NovaHostProbe` assets copied to app output/publish. `NOVA.App` references the
-library only for asset flow and does not wire the host into `AppServices`; production
-capability binding remains F09. The code under `spikes/` is validation code only.
+library only for asset flow and does not wire the host into `AppServices`; no PowerShell-backed capability is bound yet. The code under `spikes/` is validation code only.
 
 Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 
@@ -96,15 +103,21 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
   explicit validated permission grants and exact-plan single-use confirmation for
   side-effecting plans, and denies unknown/restricted/privileged/elevated cases by
   default; tokens are retained only as SHA-256 hashes in memory and are never logged.
-  No capability implementation or Windows/PowerShell adapter is bound yet (F08/F09), so
-  authorized plans stop at `implementation_unavailable`; manifests are unsigned until
-  F23's trust model. The permission database is local plaintext SQLite without
-  encryption-at-rest/export controls yet (F27/F29). Manifest compatibility uses the
-  current runtime platform/OS version/architecture and a single declared capability
-  version. There is no capability or plan CLI yet (F22).
+  Production binds only `system.info.read` and `application.launch` (F09 Windows
+  adapters); all other capabilities, including PowerShell-backed ones, remain unbound and
+  stop at `implementation_unavailable`; manifests are unsigned until F23's trust model.
+  The permission database is local plaintext SQLite without encryption-at-rest/export
+  controls yet (F27/F29). Manifest compatibility uses the current runtime platform/OS
+  version/architecture and a single declared capability version. There is no capability
+  or plan CLI yet (F22).
+- The Windows integration layer was validated on the local Windows x64 build
+  `10.0.26300` only: disposable-VM, other OS build and non-x64/ARM64 validation were not
+  available. Adapter tests use injected launchers/presenters and temporary directories;
+  real app launch, shell open and toast presentation are not exercised in tests. Shell
+  integration and notification adapters are not yet bound as production capabilities.
 - The PowerShell automation host is delivered at the runtime boundary only: it is not
-  yet bound to capability implementations or any UI/CLI, so authorized plans still stop
-  at `implementation_unavailable` (F09/F22). The out-of-process worker runs with the
+  yet bound to capability implementations or any UI/CLI, so plans for PowerShell-backed
+  capabilities still stop at `implementation_unavailable` (F22). The out-of-process worker runs with the
   user's token in FullLanguage because ConstrainedLanguage blocks the protocol's
   JSON/collection operations; static policy scanning, SHA-256 pins, allowlists, typed
   validation, constrained environment and global cmdlet overrides are defense in depth,
@@ -120,13 +133,15 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 | `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans, ADRs and Phase 0 reports). Start at its `README.md`. |
 | `CIE/` | Vendored Custom Intent Engine - deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
 | `src/NOVA.App/` | WinUI 3 desktop shell (`net10.0-windows10.0.19041.0`, x64, unpackaged self-contained Windows App SDK; MSIX publish profile via CLI): shell navigation, Dashboard/Activity/Settings/Capabilities/Console pages, Assistant conversation surface, placeholders, `AppServices` composition root. |
-| `src/NOVA.Contracts/` | Shared contracts: `Automation/` (PowerShell host schema v1 bounds, typed request/result/health/circuit DTOs, `IPowerShellHost` and privacy-safe audit sink; no raw command field), `Capabilities/` (capability metadata, resolution/manifest results, `ICapabilityRegistry`), `Execution/` (plan drafts/validation/validated plans, authorization/execution/verification/progress contracts and ports), `Authorization/` (permission grants/snapshots/store/service ports, exact-plan previews, single-use confirmation tokens, audit decision records), `Language/` (`ILanguageService`, `InterpretationEnvelope`, `LanguageInteractionResult`, session-action results), `Conversation/` (entry kinds, action cards, snapshots, progress), `Learning/` (review states, vocabulary/correction snapshots v1, learning results and service/adapter ports), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
+| `src/NOVA.Contracts/` | Shared contracts: `Automation/` (PowerShell host schema v1 bounds, typed request/result/health/circuit DTOs, `IPowerShellHost` and privacy-safe audit sink; no raw command field), `Windows/` (Windows integration schema v1 bounds, `WindowsAdapterOutcome`, typed adapter request/result DTOs, OS capability report and adapter ports; no raw command-line fields), `Capabilities/` (capability metadata, resolution/manifest results, `ICapabilityRegistry`), `Execution/` (plan drafts/validation/validated plans, authorization/execution/verification/progress contracts and ports), `Authorization/` (permission grants/snapshots/store/service ports, exact-plan previews, single-use confirmation tokens, audit decision records), `Language/` (`ILanguageService`, `InterpretationEnvelope`, `LanguageInteractionResult`, session-action results), `Conversation/` (entry kinds, action cards, snapshots, progress), `Learning/` (review states, vocabulary/correction snapshots v1, learning results and service/adapter ports), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
 | `src/NOVA.Core/` | Application services (`net10.0`): route registry/navigation, validated settings with last-known-good recovery, privacy-minimized activity/audit with redaction, retention and export, the capability registry with built-in metadata and strict declarative manifest loading, the language interpretation coordinator (timeout/cancellation/recovery, idle expiry, abandon/correction), the conversation service (session-scoped in-memory history, replies, action cards, progress), vocabulary learning (review-gated service plus versioned SQLite database), the plan pipeline (preflight validator, dependency resolver, canonical hashing, fail-closed executor and pipeline service), and authorization (deny-by-default policy engine, SQLite permission store/service, exact-plan preview/single-use expiring confirmation service and production plan authorizer). Contains no process/PowerShell APIs. |
 | `src/NOVA.PowerShell/` | Production PowerShell automation host (`net10.0`, references only `NOVA.Contracts`): `PowerShellHost` with worker pool/queue, timeouts/cancellation/crash recovery, circuit breaker, health snapshot, host-side typed output validation and audit; integrity-pinned module catalog and request/protocol validators; packaged `assets/worker/NovaPowerShellWorker.ps1` and harmless `assets/modules/NovaHostProbe/*` assets copied to output/publish. Not yet bound to capability implementations or the UI. |
+| `src/NOVA.Windows/` | Windows integration layer (`net10.0-windows10.0.19041.0`, min `10.0.17763.0`, references only `NOVA.Contracts`): read-only system info, allowlisted application lifecycle/catalog, bounded known-folder shell integration, escaped local notification adapters, OS capability detection and `system.info.read`/`application.launch` capability bridges registered in `AppServices`. |
 | `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` and the learning store port (`CieLanguageService`, `InterpretationMapper`, `CreateDefault()`), including the approved-phrase recognition bridge; the only NOVA project referencing CIE. |
 | `tests/NOVA.Core.Tests/` | Navigation, settings, activity, capability registry, plan pipeline, authorization/confirmation, language coordinator, conversation, vocabulary learning and architecture-boundary tests (157). |
 | `tests/NOVA.Language.Tests/` | Contract, integration, disambiguation, failure, concurrency, dialogue/context, vocabulary learning and architecture tests (77). |
 | `tests/NOVA.PowerShell.Tests/` | PowerShell host contract/protocol/catalog/output/asset validation and live out-of-process worker integration tests against the harmless probe module (48). |
+| `tests/NOVA.Windows.Tests/` | Windows integration contracts, OS capability detection, adapters (injected side-effect boundaries), bridges, registry/executor integration and architecture-boundary tests (76). |
 | `spikes/NOVA.Spike.PowerShell/` | Spike A: in-process SDK vs out-of-process worker protocol prototype, worker script and allowlisted module. |
 | `spikes/NOVA.Spike.WinUI/` | Spike B: minimal WinUI 3 app for Release build, local launch and MSIX publish validation. |
 | `spikes/NOVA.Spike.CieHarness/` | Spike C: console harness proving CIE adapter sessions, planning and clarification without OS actions. |

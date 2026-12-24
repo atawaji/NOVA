@@ -10,8 +10,9 @@ namespace NOVA.Core.Execution;
 /// Application-facing plan pipeline service. It exposes declarative plan preflight
 /// validation and the authorized executor gate while recording privacy-minimized
 /// planning audit events. Callers supply the authorization gate; when omitted the
-/// executor still denies every plan. Production composes the F07 policy authorizer,
-/// while capability implementations remain unbound until F08/F09.
+/// executor still denies every plan. Production composes the F07 policy authorizer
+/// and the F09 Windows bindings; any capability without a bound implementation fails
+/// closed at the executor implementation gate.
 /// </summary>
 public sealed class PlanPipelineService
 {

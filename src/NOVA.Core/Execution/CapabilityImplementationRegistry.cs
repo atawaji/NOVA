@@ -3,9 +3,9 @@ using NOVA.Contracts.Execution;
 namespace NOVA.Core.Execution;
 
 /// <summary>
-/// In-memory registry of capability implementation bindings. Production bindings for
-/// real Windows and PowerShell-backed capabilities belong to F08/F09; the default
-/// registry is empty, so validated plans cannot bind an implementation until then.
+/// In-memory registry of capability implementation bindings. Application composition
+/// registers the F09 Windows bindings here; the default registry is empty so any
+/// unbound capability fails closed at the executor implementation gate.
 /// </summary>
 public sealed class CapabilityImplementationRegistry : ICapabilityImplementationLookup
 {
