@@ -2,8 +2,9 @@
 .SYNOPSIS
     Runs PSScriptAnalyzer over NOVA-owned PowerShell scripts.
 .DESCRIPTION
-    Scans eng/, spikes/ and tests/ recursively for PowerShell files while excluding
-    generated bin/ and obj/ output. Exits non-zero when any analyzer finding is reported.
+    Scans eng/, spikes/, tests/ and src/NOVA.PowerShell/ recursively for
+    PowerShell files while excluding generated bin/ and obj/ output. Exits
+    non-zero when any analyzer finding is reported.
 #>
 [CmdletBinding()]
 param(
@@ -12,7 +13,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-$roots = @('eng', 'spikes', 'tests') | ForEach-Object { Join-Path $RepoRoot $_ }
+$roots = @('eng', 'spikes', 'tests', 'src\NOVA.PowerShell') | ForEach-Object { Join-Path $RepoRoot $_ }
 $files = @(
     foreach ($root in $roots) {
         if (Test-Path -LiteralPath $root -PathType Container) {

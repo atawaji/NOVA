@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <RootNamespace>NOVA.PowerShell</RootNamespace>
+    <AssemblyName>NOVA.PowerShell</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\NOVA.Contracts\NOVA.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="assets\worker\NovaPowerShellWorker.ps1"
+             Link="worker\NovaPowerShellWorker.ps1"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="assets\modules\NovaHostProbe\NovaHostProbe.psd1"
+             Link="modules\NovaHostProbe\NovaHostProbe.psd1"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="assets\modules\NovaHostProbe\NovaHostProbe.psm1"
+             Link="modules\NovaHostProbe\NovaHostProbe.psm1"
+             CopyToOutputDirectory="PreserveNewest"
+             CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="NOVA.PowerShell.Tests" />
+  </ItemGroup>
+
+</Project>
+

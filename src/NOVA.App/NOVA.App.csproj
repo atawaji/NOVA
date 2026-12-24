@@ -33,6 +33,7 @@
     <ProjectReference Include="..\NOVA.Contracts\NOVA.Contracts.csproj" />
     <ProjectReference Include="..\NOVA.Core\NOVA.Core.csproj" />
     <ProjectReference Include="..\NOVA.Language\NOVA.Language.csproj" />
+    <ProjectReference Include="..\NOVA.PowerShell\NOVA.PowerShell.csproj" />
   </ItemGroup>
 
   <ItemGroup>

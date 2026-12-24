@@ -58,13 +58,13 @@ Source blueprint references:
 
 ## Current snapshot
 
-- **As of:** 2026-12-23
-- **Last commit:** `b9871da` (F06 planning and execution pipeline) is committed locally
-  and awaiting push/hosted CI; earlier `19520a3` (F05), `12fc608` (F17), `3df382e` (F03),
-  `ed0b23f` (F04) and `a1133e7` (F02) also await push. Hosted GitHub Actions run
-  `50841600361` for `8c1c28a` completed successfully. The F07 authorization and
-  confirmation completion slice is in the working tree pending its own commit and hosted
-  run.
+- **As of:** 2026-12-24
+- **Last commit:** `6524c0e` (F07 authorization and confirmations) is committed locally
+  and awaiting push/hosted CI; earlier `b9871da` (F06), `19520a3` (F05), `12fc608` (F17),
+  `3df382e` (F03), `ed0b23f` (F04) and `a1133e7` (F02) also await push. Hosted GitHub
+  Actions run `50841600361` for `8c1c28a` completed successfully. The F08 PowerShell
+  automation host completion slice is in the working tree pending its own commit and
+  hosted run.
 - **Overall build status:** Phase 1 complete and gate **MET** (2026-12-21) with
   limitations. The shell starts reliably, all 12 routes open, F01 (desktop shell and
   navigation), F02 (assistant conversation), F03 (CIE language engine integration),
@@ -82,9 +82,13 @@ Source blueprint references:
   engine, declared-permission validation persisted in versioned SQLite, deterministic
   exact-plan previews, single-use expiring plan/principal-bound confirmation tokens
   retained only as hashes in memory, privacy-safe audit decisions and Console
-  permission/confirmation controls. No PowerShell automation host, Windows capability
-  adapter or bound production implementation exists yet (F08/F09), so authorized plans
-  fail closed at `implementation_unavailable` with 0 attempted steps.
+  permission/confirmation controls. **Phase 4 is in progress:** F08 (PowerShell
+  automation host) is Done as of 2026-12-24 with a production out-of-process host,
+  hardened worker protocol/policy, bounded pool/queue, circuit breaker, host-side typed
+  output validation, privacy-safe audit and integrity-pinned packaged worker/probe
+  assets; no Windows capability adapter or bound production implementation exists yet
+  (F09), so authorized plans still fail closed at `implementation_unavailable` with 0
+  attempted steps.
 - **Phase 0:** Complete - gate met with recorded limitations. Baseline import, CIE audit,
   `net10.0` target decision, legacy static audit, Spikes A-E, WinUI/MSIX proof, SQLite
   baseline, CI workflow/local pipeline, baseline report and review are recorded.
@@ -97,26 +101,26 @@ Source blueprint references:
   `src/NOVA.App` and re-verified build/launch/MSIX (see evidence log).
 - **Phases 1-9:** Phase 1 complete (F01/F26/F28 Done); Phase 2 complete (F02/F03/F04/F17
   Done, gate MET with recorded limitations); Phase 3 complete (F05/F06/F07 Done, gate
-  MET with recorded limitations); Phase 4 is next (F08/F09 not started); all later feature
-  work is not started.
+  MET with recorded limitations); Phase 4 is in progress (F08 Done, F09 not started, gate
+  NOT MET); all later feature work is not started.
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
-**Verified baseline (2026-12-23, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
+**Verified baseline (2026-12-24, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
 target PowerShell 7.6.11):**
 
 | Check | Result |
 |---|---|
-| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F07 completion slice (`C:\Temp\opencode\f07-verify.log`); hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f`, `a1133e7`, `12fc608`, `19520a3`, `b9871da` and the F07 commit pending push) |
+| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F08 completion slice (`C:\Temp\opencode\f08-verify.log`); hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f`, `a1133e7`, `12fc608`, `19520a3`, `b9871da`, `6524c0e` and the F08 commit pending push) |
 | `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; only 5 pre-existing CIE warnings in full builds |
 | `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
-| `dotnet test NOVA.sln -c Release` | **269 passed, 0 failed** (`net10.0`): language 77, core 157 (navigation 6, settings 16, activity 10, architecture 9, language coordinator 16, conversation 15, vocabulary learning 15, capability registry 20, plan pipeline 28, authorization 22), capability boundary 17, persistence 18 |
+| `dotnet test NOVA.sln -c Release` | **317 passed, 0 failed** (`net10.0`): language 77, core 157 (navigation 6, settings 16, activity 10, architecture 9, language coordinator 16, conversation 15, vocabulary learning 15, capability registry 20, plan pipeline 28, authorization 22), PowerShell host 48, capability boundary 17, persistence 18 |
 | `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
 | `src/NOVA.App` route smoke (`eng/smoke-phase1.ps1`) | **12/12 routes** exited 0, wrote `window-loaded`, isolated data dir recorded 12 `shell.start` events |
 | `src/NOVA.App` Assistant/Capabilities/Console UI Automation checks (`winapp ui`) | F03/F04 dialogue, F02 conversation, F17 vocabulary learning and F05 Capabilities browser verified; F06 Console verified proposal inspection/preflight; F07 Console verified permission-missing denial, explicit grant persistence, confirmation-required denial, exact-plan preview/issuance, single-use token consumption (`authorized`) and `implementation_unavailable` with privacy-minimized authorization/confirmation activity |
-| `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning) |
-| Pester `tests/PowerShell` | **11 passed, 0 failed** (Pester 6.3.0) |
-| `eng/check-powershell.ps1` | **0 findings** across 8 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
+| `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning); publish output includes `worker/NovaPowerShellWorker.ps1` and `modules/NovaHostProbe/*` |
+| Pester `tests/PowerShell` | **26 passed, 0 failed** (Pester 6.3.0; 11 Spike A + 15 F08 probe/policy tests) |
+| `eng/check-powershell.ps1` | **0 findings** across 12 NOVA-owned PowerShell files (PSScriptAnalyzer 1.25.0) |
 | `NOVA_Blueprint_Pack/SHA256SUMS.txt` | **96 files** indexed/hashed, 0 mismatches (`eng/verify-pack.ps1`) |
 
 **Spike measurements (local single-host 2026-12-20, not performance guarantees):**
@@ -328,7 +332,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F05 | Capability registry | P0 | 3 | **Done** | `NOVA.Contracts.Capabilities` metadata/resolution/manifest contracts + `ICapabilityRegistry` (no execution members); `NOVA.Core.Capabilities` 7-entry built-in catalog, strict validator (bounds, identifiers/permissions, safe logical implementation references, confirmation for non-read-only, `Restricted` disabled), manifest loader from `DataDirectory/capabilities` (strict UTF-8/JSON schema 1, size/count caps, duplicate/dependency/cycle rejection, per-manifest atomic acceptance, no raw content echoed), `CapabilityRegistry` (only registered+enabled+compatible+dependency-available resolve; immutable snapshots; serialized atomic reload/cancellation; privacy-minimized `capabilities` activity with failure isolation); `CapabilitiesPage` read-only browser with filter/reload/diagnostics/metadata-only cards; 20 registry tests + architecture guard (216 total NOVA tests); UI Automation verified valid manifest acceptance, malicious manifest rejection diagnostics, filter and reload; CIE unmodified |
 | F06 | Planning and execution pipeline | P0 | 3 | **Done** | `NOVA.Contracts.Execution` typed plan/value/validation/validated-plan/authorization/execution/verification/progress contracts + `IPlanAuthorizer`/`IPlanStepVerifier`/`ICapabilityImplementation` ports and untrusted language/conversation mappings; `NOVA.Core.Execution` registry-backed preflight (schema/step/parameter/capability/dependency/cycle checks without raw-value echo), stable dependency order, tagged canonical SHA-256 plan/definition hashes, fail-closed executor (revalidation before/after authorization, all-implementations gate, ordered fail-fast steps, descriptor timeout, cooperative cancellation, progress/activity isolation, typed statuses/retry safety, verification failure hides outputs), `DenyAllPlanAuthorizer` (`authorization_policy_unavailable`), `PlanPipelineService`; `ConsolePage` read-only proposal/preflight/gate inspection; 28 plan pipeline tests + execution-boundary architecture guard (245 total NOVA tests); UI Automation verified preflight pass and default-deny gate with privacy-safe activity; CIE unmodified |
 | F07 | Authorization and confirmations | P0 | 3 | **Done** | `NOVA.Contracts.Authorization` permission/confirmation/audit contracts + store/service/authorizer ports (no execution members); `NOVA.Core.Authorization` deny-by-default `PlanPolicyEngine` (tampered/restricted/unknown/privileged/elevated/invalid/missing-permission/missing-confirmation denial), versioned SQLite `SqlitePermissionStore` at `DataDirectory/authorization/permissions.db` (WAL, CHECK constraints, parameterized, corrupt/unsupported fail-closed), declared-only non-privileged `PermissionService`, deterministic exact-plan previews, `ConfirmationService` (opaque 32-byte tokens, only SHA-256 hashes in memory, 30-900 s lifetime/default 300 s, atomic single-use consume, separate replay/expired/mismatch/invalid outcomes, bounded capacity/purge, no token logging), `PlanAuthorizer` (fresh permission load, prerequisites before token consumption, fail-closed exceptions, privacy-safe `authorization` activity) and `AuthorizationSyntax`; `AppServices` composes `Permissions`/`Confirmations`/production-authorizer `Plans` with empty implementation registry; `ConsolePage` grant/revoke controls and exact-plan review/issuance/one-chance gate token handling; 22 authorization tests + 2 architecture guards (269 total NOVA tests); UI Automation verified permission-missing denial, grant persistence, confirmation-required denial, exact-plan preview/issuance, single-use token consumption (`authorized`) and `implementation_unavailable` with 0 attempted steps; CIE unmodified |
-| F08 | PowerShell automation host | P0 | 4 | Not started | - |
+| F08 | PowerShell automation host | P0 | 4 | **Done** | `NOVA.Contracts.Automation` schema v1 constants/typed request/result/health/circuit contracts + `IPowerShellHost`/audit sink (no raw command field); `NOVA.PowerShell` `PowerShellHost` (bounded options, integrity-pinned module catalog/manifest/script policy + pinned worker hash, owned scratch dir, out-of-process `pwsh` worker pool/queue, timeout/cancellation/crash recycle, circuit breaker/health, host-side typed output validation, redaction, privacy-safe `powershell.invocation` audit); worker `NovaPowerShellWorker.ps1` (strict 65,536-byte JSON lines on stdin/stdout, hash/export/allowlist checks, typed binding, constrained environment/CWD, global child-process/network/script/filesystem/system-change policy blocks, fixed safe warning/error redaction); packaged `NovaHostProbe` review module and worker assets hash-pinned and copied to app output/publish; `NOVA.App` references `NOVA.PowerShell` only for asset flow and does not wire the host yet; 48 xUnit host/protocol/catalog/output/integration tests + 15 Pester probe/policy tests (26 Pester total), 317 NOVA tests total; full pipeline PASS, PSScriptAnalyzer 0 findings across 12 files, publish assets verified. Limitations: worker FullLanguage defense-in-depth (not sandbox, runs as user, stdin/stdout only); no production capability/Windows binding (F09), no CLI/UI (F22); signing/packaged-runtime/clean-VM validation deferred F29 |
 | F09 | C# Windows integration layer | P0 | 4 | Not started | - |
 | F10 | Application launcher and catalog | P1 | 5 | Not started | - |
 | F11 | Filesystem intelligence | P1 | 5 | Not started | - |
@@ -352,7 +356,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 | F29 | Update and packaging | P2 | 8 | Not started | Preflight `src/NOVA.App` MSIX publish verified (unsigned 60,226,900 bytes); signing, symbol packaging, clean-VM install/upgrade/rollback, packaged worker and support matrix remain |
 | F30 | Help, onboarding and capability discovery | P1 | 6 | Not started | - |
 
-**Feature total:** 30 - Done 10 (F01, F02, F03, F04, F05, F06, F07, F17, F26, F28), In progress 0, Not started 20.
+**Feature total:** 30 - Done 11 (F01, F02, F03, F04, F05, F06, F07, F08, F17, F26, F28), In progress 0, Not started 19.
 
 ---
 
@@ -1061,7 +1065,7 @@ plans fail closed at `implementation_unavailable` with 0 attempted steps.
 
 ## Phase 4 - Hybrid execution and Windows foundation (F08, F09)
 
-**Status:** Not started
+**Status:** In progress - F08 Done (2026-12-24); F09 not started.
 **Roadmap gate:** Approved PowerShell function runs; arbitrary command input is rejected;
 crash/timeout tests pass.
 
@@ -1077,8 +1081,97 @@ structured results are validated.
 Phase 0 note: Spike A prototype (`spikes/NOVA.Spike.PowerShell/`) and ADR-0002 are
 complete - out-of-process worker default, PowerShell 7.6.11 target, measured latency/
 memory, allow-list/protocol/hash rejections and cancel/timeout recycle proven; Pester
-11/0 and PSScriptAnalyzer 0 findings. Production host/worker pool/policy/stream capture/
-output validation/module packaging remain to be implemented and F08 stays Not started.
+11/0 and PSScriptAnalyzer 0 findings.
+
+Implementation (2026-12-24):
+- **Contracts:** `src/NOVA.Contracts/Automation/PowerShellHostContracts.cs` defines
+  bounded schema/protocol v1 constants (65,536-byte line, 32 parameters, 4096-char
+  strings, 16 safe warnings, 100-300000 ms timeout, 1-8 workers, 1-128 queue, 1000-30000
+  ms startup, circuit threshold 1-10/cooldown 1-300 s, 256 KiB module files, 16 KiB
+  worker configuration), typed `PowerShellParameterValue`/`PowerShellInvocationRequest`
+  (no raw command or script field), `PowerShellInvocationResult` with
+  `OutcomeUncertain`/`IsRetrySafe`, `PowerShellHostHealth`, `IPowerShellHost` and
+  optional `IPowerShellHostAuditSink`.
+- **Host (`src/NOVA.PowerShell`):** `PowerShellHost` validates options and executable/
+  worker/scratch paths (absolute, non-reparse, UTF-8, size/pinned hash), builds an
+  integrity-checked approved module catalog (module/version/function/parameter/output
+  patterns, pinned manifest/script SHA-256, exact two-file directory, manifest
+  `RootModule` and blocked loading directives, static script policy tokens), and owns an
+  out-of-process worker pool with counted queue (`queue_full`), idle worker reuse/
+  eviction, per-invocation module hash recheck, pre-start worker hash recheck, timeout/
+  cancellation process-tree kill and recycle, crash/protocol/output recovery, consecutive
+  infrastructure-failure circuit breaker (`Closed/Open/HalfOpen`, `circuit_open`/
+  `circuit_half_open`), bounded `GetHealth` snapshot and privacy-safe
+  `powershell.invocation` audit events (module/function/status/safe error/uncertainty/
+  retry/warning count only; audit failures isolated).
+- **Protocol and validation:** strict length-limited UTF-8 JSON lines over stdin/stdout
+  only (no network listener, stdout protocol-only, stderr drained/discarded); host
+  handshake validates protocol version, module identity/version/SHA-256, `Core` edition,
+  PowerShell 7 and exact configured version (default `7.6.11`). Worker validates module
+  hashes/exports, strict JSON with no duplicate/extra fields, correlation format, schema
+  version, module/function allowlist, typed parameter schema before invocation and emits
+  one exact structured response; host validates response correlation/module/version/
+  function match and host-side `PowerShellOutputValidator` enforces exactly declared
+  fields, required fields, exact types and bounded string lengths (`output_invalid`
+  rejects and recycles).
+- **Worker hardening:** `assets/worker/NovaPowerShellWorker.ps1` clears `PSModulePath`,
+  binds only declared typed parameters and calls only the allowlisted function; global
+  cmdlet overrides block child-process, network, script-execution, filesystem-write and
+  system-change operations (`child_process_blocked`, `network_blocked`,
+  `script_execution_blocked`, `filesystem_write_blocked`, `system_change_blocked`);
+  worker environment is cleared and rebuilt with only OS root variables, scratch TEMP/
+  TMP, empty `PSModulePath`, telemetry opt-outs, `NOVA_PS_HOST_CONFIG` plus PowerShell
+  runtime keys (`PATH`/`PATHEXT`/`PSExecutionPolicyPreference`), working directory =
+  owned scratch directory; verbose/information/progress/error content is never returned,
+  warnings are fixed redacted markers (`function_warning_redacted`/`warnings_truncated`),
+  and function errors/policy denials use safe messages without raw input.
+- **Packaged assets:** `NOVA.PowerShell.csproj` copies worker and `NovaHostProbe` assets
+  to build/publish output; pinned SHA-256 values are
+  `87d10f6ecb7a0c7b4ae95985b1bda8f6944f9564c17489e0de2707b71391d8d9` (worker),
+  `7506a3183a5a5f8e69842677d91b01250c024ffc459f6c87f4fb598bfd5aba96` (probe manifest)
+  and `ce6ddfc8ff8a5fb2e2295e2b8a684f8fe4fa04064d1a4fb2f286335e4174ef0a` (probe script).
+  `NOVA.App` references `NOVA.PowerShell` only for asset flow; `AppServices` does not
+  compose the host yet, so no production capability reaches it until F09.
+- **Tests:** `tests/NOVA.PowerShell.Tests` adds 48 xUnit tests (protocol parse/
+  serialization/line limits, catalog/output/asset validation, host options/disposal,
+  documented safe messages, live probe integration: typed binding/literal script-like
+  text, pre-worker injection rejection, output-schema failure and recovery, stream/error
+  redaction, constrained environment/CWD, timeout/cancel/crash recycle, bounded pool peak,
+  queue saturation, circuit breaker open/half-open recovery, module tampering, blocked
+  child-process/network/script/filesystem policy, audit privacy) and
+  `tests/PowerShell/NovaHostProbe.Tests.ps1` adds 15 Pester tests. `eng/
+  check-powershell.ps1` now scans `src\NOVA.PowerShell`.
+
+Completion evidence:
+- [x] Named approved functions only; raw command strings are unrepresentable and
+      injection-style function names/extra parameters are rejected before any worker
+      starts; structured output is validated host-side; typed parameters bind literally.
+- [x] Bounded pool/queue, timeout/cancellation/crash/malformed-output recovery, worker
+      recycle, circuit breaker/health, module/worker hash pins, constrained environment/
+      paths, stream capture/redaction, defense-in-depth cmdlet policy blocks and
+      privacy-safe audit implemented and tested.
+- [x] Packaged worker/probe assets resolve from output/publish and match pinned hashes;
+      tampering is rejected and idle workers are evicted.
+- [x] Full local pipeline **PASS** (`C:\Temp\opencode\f08-verify.log`): pack 96/96;
+      Debug/Release builds 0 errors and 0 NOVA warnings (5 pre-existing CIE warnings);
+      NOVA tests **317 passed, 0 failed** (269 prior + 48 PowerShell host); CIE **191
+      passed** unmodified; Spikes A-E PASS; unsigned development MSIX publish with
+      worker/module assets; smoke 12/12; Pester **26/0**; PSScriptAnalyzer 0 findings
+      across 12 files.
+- [x] Updated F08 plan/spec, protocol, security model, ADR-0002 addendum, decision
+      register, hybrid architecture, component boundaries, observability, test strategy,
+      README and pack hashes; see evidence log.
+
+Acceptance: **MET** at the host boundary - only named approved functions run; raw command
+strings are rejected; structured results are validated. Limitations: the worker runs
+FullLanguage (ConstrainedLanguage blocks required JSON/collection operations) with static
+policy scanning, hash pins, allowlists, typed binding and cmdlet overrides as defense in
+depth, not a security sandbox; it runs with the user token and transport is stdin/stdout
+JSON lines (no named-pipe transport implemented). No production capability implementation
+or Windows adapter is bound yet (F09), so authorized plans still stop at
+`implementation_unavailable`; no CLI/UI surface (F22); packaged-runtime bundling,
+signing, worker asset signing and clean-VM MSIX launch remain F29; validated on Windows
+x64 build `10.0.26300` only.
 
 ### F09 - C# Windows integration layer (P0)
 Build: adapter interfaces; app lifecycle, shell integration, system info and notification
@@ -1090,15 +1183,19 @@ Acceptance: native operations route through registry/executor and expose consist
 result contracts.
 
 ### Phase 4 exit gate
-- [ ] F08, F09 complete by Definition of Done with acceptance evidence
+- [ ] F08, F09 complete by Definition of Done with acceptance evidence (F08 Done
+      2026-12-24; F09 not started)
 - [ ] Approved named PowerShell function runs end-to-end through registry/executor
-- [ ] Arbitrary/raw command input and injection attempts are rejected
-- [ ] Worker crash, hang/timeout, malformed output and concurrency tests pass
+- [x] Arbitrary/raw command input and injection attempts are rejected (host-level;
+      end-to-end registry/executor proof awaits F09)
+- [x] Worker crash, hang/timeout, malformed output and concurrency tests pass
 - [ ] Windows adapters route through registry/executor with consistent result contracts
-- [ ] ADRs record PowerShell host strategy and version/module target
+- [x] ADRs record PowerShell host strategy and version/module target (ADR-0002 with F08
+      addendum; decisions 2-3 resolved)
 - [ ] Cross-cutting expectations recorded
 
-**Gate status:** NOT MET.
+**Gate status:** NOT MET - F08 complete; F09 and end-to-end adapter/executor binding
+remain.
 
 ---
 
@@ -1754,3 +1851,30 @@ slice; keep commits, commands, test counts and limitations exact.
   plan hash, safe principal, counts, codes, timestamps and risk/confirmation flags; no
   token or raw parameter content was logged. F07 **Done**; Phase 3 complete, gate
   **MET** with recorded limitations (Phase 4 / F08-F09 next).
+- **2026-12-24 - F08 completion verification (working tree based on `6524c0e`).**
+  Added `NOVA.Contracts.Automation` (schema v1 bounds, typed request/result/health/
+  circuit DTOs, `IPowerShellHost`/audit sink, no raw command field), `src/NOVA.PowerShell`
+  (`PowerShellHost`, module catalog/policy/hash validation, request/output validators,
+  strict protocol parser, worker connection, pinned asset resolver), packaged worker and
+  harmless 6-function `NovaHostProbe` module assets, `tests/NOVA.PowerShell.Tests`
+  (48 xUnit tests) and `tests/PowerShell/NovaHostProbe.Tests.ps1` (15 Pester tests).
+  `NOVA.App` references `NOVA.PowerShell` only so assets flow to output/publish;
+  `AppServices` does not compose the host yet, so production plans still fail closed at
+  `implementation_unavailable`. Full local pipeline `eng/verify-phase0.ps1 -WorkerPwsh
+  C:\Temp\opencode\pwsh-7.6.11\pwsh.exe` **PASS** (`C:\Temp\opencode\f08-verify.log`):
+  pack 96/96; Debug/Release builds 0 errors and 0 NOVA warnings (5 pre-existing CIE
+  warnings); NOVA tests **317 passed, 0 failed** (`NOVA.Language.Tests` 77,
+  `NOVA.Core.Tests` 157, `NOVA.PowerShell.Tests` 48, `NOVA.Spike.CapabilityBoundary.Tests`
+  17, `NOVA.Spike.Persistence.Tests` 18); CIE **191 passed** unmodified; Spikes A-E PASS;
+  MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning)
+  and output contained `worker/NovaPowerShellWorker.ps1` + `modules/NovaHostProbe/*`;
+  Pester **26 passed, 0 failed** (11 Spike A + 15 probe/policy); PSScriptAnalyzer **0
+  findings across 12 NOVA-owned PowerShell files** (`src/NOVA.PowerShell` added to
+  scan roots); pack 96/96 verified. F08 **Done** (host-level acceptance: only named
+  approved functions run, raw command strings unrepresentable/rejected, structured
+  results validated); Phase 4 remains **in progress / gate NOT MET** pending F09 and
+  end-to-end registry/executor binding. Limitations: worker runs FullLanguage (not a
+  sandbox; user token; ConstrainedLanguage blocks required JSON/collection operations)
+  with static policy scans, hash pins, allowlists, typed binding and cmdlet overrides;
+  stdin/stdout JSON-line transport only (no named pipe); signing/packaged-runtime/
+  clean-VM validation deferred F29; validated Windows x64 `10.0.26300` only.

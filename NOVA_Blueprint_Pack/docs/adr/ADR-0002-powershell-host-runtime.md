@@ -99,3 +99,11 @@ and passed. Target evidence uses portable PowerShell **7.6.11**:
 - F08 must implement worker pool/queue management, structured stream capture,
   constrained execution, output schema validation and packaged asset layout.
 - Decisions 2 and 3 in `docs/DECISION_REGISTER.md` are resolved by this ADR.
+
+## F08 implementation addendum (2026-12-24)
+
+F08 implements the out-of-process worker baseline in `src/NOVA.PowerShell` (`PowerShellHost`, protocol/validation/worker connection, packaged worker and `NovaHostProbe` assets) with contracts in `src/NOVA.Contracts/Automation`. The production target remains PowerShell `7.6.11` (`PowerShellHostOptions.RequiredPowerShellVersion` default) and `net10.0`; no in-process SDK path is bound.
+
+- Worker transport is length-limited strict UTF-8 JSON lines over stdin/stdout only; no named-pipe transport was implemented and there is no network listener. Bounded worker pool/queue, per-invocation module-hash recheck, worker-script hash pinning, timeout/cancellation process-tree recycle, crash/protocol/output recovery, circuit breaker/health snapshot, host-side output-schema validation and privacy-safe audit events are implemented and tested.
+- The worker uses FullLanguage with static script/manifest policy scanning, SHA-256 pins, strict function/parameter allowlists, typed binding, constrained environment/working directory and global cmdlet overrides for child process, network, script execution, filesystem writes and system changes. ConstrainedLanguage was evaluated and found infeasible for the protocol's JSON/collection operations; this remains defense in depth, not a security sandbox, and the worker runs with the user's token.
+- Packaged worker/module assets are copied to app output/publish with pinned SHA-256 hashes and verified by tests. F08 does not bind the host to production capability implementations or `AppServices`; that remains F09/F22 work. Bundled/pinned PowerShell runtime deployment, worker asset signing, MSIX clean-VM launch and update validation remain F29, consistent with the original decision. Existing Spike A measurements remain the performance baseline; F08 tests verify lifecycle/reliability rather than re-benchmarking latency.

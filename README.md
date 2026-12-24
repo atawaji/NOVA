@@ -60,7 +60,16 @@ Console route now exposes declared-permission Grant/Revoke controls and exact-pl
 preview/confirmation review, presents an issued token only to one matching execution-gate
 check and clears it; production composition binds no capability implementations yet, so
 authorized plans still stop at `implementation_unavailable` with no attempted steps
-(F08/F09). The code under `spikes/` is validation code only.
+(F08/F09). **F08 (PowerShell automation host) is Done as of 2026-12-24:** the new
+`NOVA.PowerShell` library implements the production out-of-process `pwsh 7.6.11` worker
+host with integrity-pinned module catalog, named approved function allowlist, typed
+parameters, strict length-limited JSON-line protocol, host-side output-schema
+validation, constrained environment/paths, defense-in-depth cmdlet policy blocks, stream
+capture/redaction, bounded worker pool/queue, timeout/cancellation/crash recycle,
+circuit breaker/health snapshot and privacy-safe audit, plus packaged worker and
+harmless `NovaHostProbe` assets copied to app output/publish. `NOVA.App` references the
+library only for asset flow and does not wire the host into `AppServices`; production
+capability binding remains F09. The code under `spikes/` is validation code only.
 
 Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 
@@ -93,6 +102,15 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
   encryption-at-rest/export controls yet (F27/F29). Manifest compatibility uses the
   current runtime platform/OS version/architecture and a single declared capability
   version. There is no capability or plan CLI yet (F22).
+- The PowerShell automation host is delivered at the runtime boundary only: it is not
+  yet bound to capability implementations or any UI/CLI, so authorized plans still stop
+  at `implementation_unavailable` (F09/F22). The out-of-process worker runs with the
+  user's token in FullLanguage because ConstrainedLanguage blocks the protocol's
+  JSON/collection operations; static policy scanning, SHA-256 pins, allowlists, typed
+  validation, constrained environment and global cmdlet overrides are defense in depth,
+  not a security sandbox. Transport is stdin/stdout JSON lines only (no named pipe), and
+  bundled/runtime-verified PowerShell deployment, asset signing and clean-VM MSIX worker
+  launch remain F29.
 
 ## Repository layout
 
@@ -102,11 +120,13 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 | `NOVA_Blueprint_Pack/` | Planning pack (product, architecture, security, 30 feature specs and plans, ADRs and Phase 0 reports). Start at its `README.md`. |
 | `CIE/` | Vendored Custom Intent Engine - deterministic NLU, returns declarative plans only, never executes. Kept unchanged on `net8.0`. |
 | `src/NOVA.App/` | WinUI 3 desktop shell (`net10.0-windows10.0.19041.0`, x64, unpackaged self-contained Windows App SDK; MSIX publish profile via CLI): shell navigation, Dashboard/Activity/Settings/Capabilities/Console pages, Assistant conversation surface, placeholders, `AppServices` composition root. |
-| `src/NOVA.Contracts/` | Shared contracts: `Capabilities/` (capability metadata, resolution/manifest results, `ICapabilityRegistry`), `Execution/` (plan drafts/validation/validated plans, authorization/execution/verification/progress contracts and ports), `Authorization/` (permission grants/snapshots/store/service ports, exact-plan previews, single-use confirmation tokens, audit decision records), `Language/` (`ILanguageService`, `InterpretationEnvelope`, `LanguageInteractionResult`, session-action results), `Conversation/` (entry kinds, action cards, snapshots, progress), `Learning/` (review states, vocabulary/correction snapshots v1, learning results and service/adapter ports), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
-| `src/NOVA.Core/` | Application services (`net10.0`): route registry/navigation, validated settings with last-known-good recovery, privacy-minimized activity/audit with redaction, retention and export, the capability registry with built-in metadata and strict declarative manifest loading, the language interpretation coordinator (timeout/cancellation/recovery, idle expiry, abandon/correction), the conversation service (session-scoped in-memory history, replies, action cards, progress), vocabulary learning (review-gated service plus versioned SQLite database), the plan pipeline (preflight validator, dependency resolver, canonical hashing, fail-closed executor and pipeline service), and authorization (deny-by-default policy engine, SQLite permission store/service, exact-plan preview/single-use expiring confirmation service and production plan authorizer). |
+| `src/NOVA.Contracts/` | Shared contracts: `Automation/` (PowerShell host schema v1 bounds, typed request/result/health/circuit DTOs, `IPowerShellHost` and privacy-safe audit sink; no raw command field), `Capabilities/` (capability metadata, resolution/manifest results, `ICapabilityRegistry`), `Execution/` (plan drafts/validation/validated plans, authorization/execution/verification/progress contracts and ports), `Authorization/` (permission grants/snapshots/store/service ports, exact-plan previews, single-use confirmation tokens, audit decision records), `Language/` (`ILanguageService`, `InterpretationEnvelope`, `LanguageInteractionResult`, session-action results), `Conversation/` (entry kinds, action cards, snapshots, progress), `Learning/` (review states, vocabulary/correction snapshots v1, learning results and service/adapter ports), `Navigation/`, `Settings/`, `Activity/`. References no engine or host assembly. |
+| `src/NOVA.Core/` | Application services (`net10.0`): route registry/navigation, validated settings with last-known-good recovery, privacy-minimized activity/audit with redaction, retention and export, the capability registry with built-in metadata and strict declarative manifest loading, the language interpretation coordinator (timeout/cancellation/recovery, idle expiry, abandon/correction), the conversation service (session-scoped in-memory history, replies, action cards, progress), vocabulary learning (review-gated service plus versioned SQLite database), the plan pipeline (preflight validator, dependency resolver, canonical hashing, fail-closed executor and pipeline service), and authorization (deny-by-default policy engine, SQLite permission store/service, exact-plan preview/single-use expiring confirmation service and production plan authorizer). Contains no process/PowerShell APIs. |
+| `src/NOVA.PowerShell/` | Production PowerShell automation host (`net10.0`, references only `NOVA.Contracts`): `PowerShellHost` with worker pool/queue, timeouts/cancellation/crash recovery, circuit breaker, health snapshot, host-side typed output validation and audit; integrity-pinned module catalog and request/protocol validators; packaged `assets/worker/NovaPowerShellWorker.ps1` and harmless `assets/modules/NovaHostProbe/*` assets copied to output/publish. Not yet bound to capability implementations or the UI. |
 | `src/NOVA.Language/` | CIE adapter implementing `ILanguageService` and the learning store port (`CieLanguageService`, `InterpretationMapper`, `CreateDefault()`), including the approved-phrase recognition bridge; the only NOVA project referencing CIE. |
 | `tests/NOVA.Core.Tests/` | Navigation, settings, activity, capability registry, plan pipeline, authorization/confirmation, language coordinator, conversation, vocabulary learning and architecture-boundary tests (157). |
 | `tests/NOVA.Language.Tests/` | Contract, integration, disambiguation, failure, concurrency, dialogue/context, vocabulary learning and architecture tests (77). |
+| `tests/NOVA.PowerShell.Tests/` | PowerShell host contract/protocol/catalog/output/asset validation and live out-of-process worker integration tests against the harmless probe module (48). |
 | `spikes/NOVA.Spike.PowerShell/` | Spike A: in-process SDK vs out-of-process worker protocol prototype, worker script and allowlisted module. |
 | `spikes/NOVA.Spike.WinUI/` | Spike B: minimal WinUI 3 app for Release build, local launch and MSIX publish validation. |
 | `spikes/NOVA.Spike.CieHarness/` | Spike C: console harness proving CIE adapter sessions, planning and clarification without OS actions. |
@@ -114,7 +134,7 @@ Key limitations (details in the ADRs, baseline report and `PROGRESS.md`):
 | `spikes/NOVA.Spike.Persistence/` | Spike E: SQLite migrations, repositories, backup/restore and schema-rejection prototype. |
 | `tests/NOVA.Spike.CapabilityBoundary.Tests/` | 17 xUnit tests for the capability boundary prototype. |
 | `tests/NOVA.Spike.Persistence.Tests/` | 18 xUnit tests for the persistence prototype. |
-| `tests/PowerShell/` | Pester tests for the Spike A module (11 tests). |
+| `tests/PowerShell/` | Pester tests for the Spike A module (11 tests) and the packaged `NovaHostProbe` module/worker policy (15 tests), 26 total. |
 | `eng/` | Verification scripts: `verify-pack.ps1`, `check-powershell.ps1`, `verify-phase0.ps1`, `smoke-phase1.ps1`. |
 | `.github/workflows/ci.yml` | CI definition mirroring the local Phase 0 verification pipeline. |
 | `_LEGACY/` | Legacy batch scripts (`Bot.bat`, `Bot2.bat`), audited statically (never executed); see `NOVA_Blueprint_Pack/docs/LEGACY_BEHAVIOR_MAP.md`. |
@@ -132,7 +152,7 @@ PSScriptAnalyzer `1.25.0`, and the Spike A target uses PowerShell `7.6.11`.
 
 ```powershell
 dotnet build NOVA.sln
-dotnet test  NOVA.sln            # NOVA tests (net10.0), 269 at time of writing
+dotnet test  NOVA.sln            # NOVA tests (net10.0), 317 at time of writing
 
 dotnet test  CIE/CIE.sln         # CIE suite (net8.0), 191 tests; CIE's global.json selects SDK 8
 
@@ -154,8 +174,8 @@ dotnet publish src\NOVA.App\NOVA.App.csproj -c Release -r win-x64 `
   -p:GenerateAppxPackageOnBuild=true -p:AppxPackageSigningEnabled=false
 
 # Full Phase 0 pipeline (pack verify, Debug/Release builds, NOVA/CIE tests, app MSIX
-# publish, Spikes A-E, Pester 11/0 and PSScriptAnalyzer 0 findings). Use a PowerShell
-# 7.6.11 path for the Spike A worker comparison.
+# publish, Spikes A-E, Pester 26/0 and PSScriptAnalyzer 0 findings). Use a PowerShell
+# 7.6.11 path for the Spike A worker comparison and set NOVA_PWSH for the host tests.
 pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <path-to-pwsh-7.6.11>\pwsh.exe
 ```
 
