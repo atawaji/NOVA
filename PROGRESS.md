@@ -2000,3 +2000,22 @@ slice; keep commits, commands, test counts and limitations exact.
   Windows x64 `10.0.26300` only (no disposable VM/other OS/architectures); side effects
   injected/faked (no real launch/toast/shell open); shell/notification adapters not yet
   bound as capabilities; F08 host unbound; F29 signing/packaged-runtime/clean-VM remain.
+- **2026-12-25 - CI follow-up: deterministic LF hashes for packaged PowerShell assets.**
+  Hosted run `51498877010` on `a4fe963` failed step 5 (`dotnet test NOVA.sln
+  -c Release --no-build --nologo`) with 17/48 `NOVA.PowerShell.Tests` failures. The first
+  failure, `Packaged_assets_exist_and_match_pinned_hashes`, showed the CI worker hash
+  `913faf9d...` instead of the pinned `87d10f6e...`; all downstream failures were
+  `Approved module manifest SHA-256 does not match the approved descriptor`. Root cause:
+  `.gitattributes` used `* text=auto`, so the Windows runner's `core.autocrlf=true`
+  checkout materialized CRLF bytes for packaged `.ps1`/`.psd1`/`.psm1` assets while the
+  pins matched the LF blob bytes. Added `*.ps1`, `*.psm1` and `*.psd1` `text eol=lf`
+  rules to `.gitattributes`, updated `PowerShellHostAssets` pins to the LF blob hashes
+  (`b82db94c...` worker, `9137cb5e...` manifest, `722ca4f9...` script), and refreshed the
+  F08 plan pins and pack `SHA256SUMS.txt`. Verified in a clean detached worktree after a
+  fresh checkout with `core.autocrlf=true` (assets materialized LF with no CR bytes):
+  targeted `NOVA.PowerShell.Tests` **48/48 passed**; full `eng/verify-phase0.ps1
+  -WorkerPwsh C:\Temp\opencode\pwsh-7.6.11\pwsh.exe` **PASS**
+  (`C:\Temp\opencode\ci-fix-verify-2.log`): pack 96/96; Debug/Release builds 0 errors and
+  0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **393 passed, 0 failed**;
+  CIE **191 passed** unmodified; Spikes A-E PASS; unsigned MSIX publish; Pester
+  **26 passed, 0 failed**; PSScriptAnalyzer **0 findings across 12 files**.

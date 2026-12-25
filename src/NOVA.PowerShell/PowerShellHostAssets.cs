@@ -16,13 +16,13 @@ public static class PowerShellHostAssets
     public const string PackagedProbeModuleVersion = "1.0.0";
 
     /// <summary>Pinned SHA-256 of the packaged worker host script.</summary>
-    public const string PackagedWorkerScriptSha256 = "87d10f6ecb7a0c7b4ae95985b1bda8f6944f9564c17489e0de2707b71391d8d9";
+    public const string PackagedWorkerScriptSha256 = "b82db94c2e1b3bafa1968d45b31823bd078a14d277f2fae795d8272d0a384de1";
 
     /// <summary>Pinned SHA-256 of the packaged probe module manifest.</summary>
-    public const string PackagedProbeManifestSha256 = "7506a3183a5a5f8e69842677d91b01250c024ffc459f6c87f4fb598bfd5aba96";
+    public const string PackagedProbeManifestSha256 = "9137cb5e1746861eb0dfa04e161cb2af1d50a5d9e3a448ab9824cef413bd0e18";
 
     /// <summary>Pinned SHA-256 of the packaged probe module script.</summary>
-    public const string PackagedProbeScriptSha256 = "ce6ddfc8ff8a5fb2e2295e2b8a684f8fe4fa04064d1a4fb2f286335e4174ef0a";
+    public const string PackagedProbeScriptSha256 = "722ca4f96f1c190d6f5b2a76d5ea835aec4b139e4209ddeb266cca1ce1317779";
 
     /// <summary>Absolute path of the packaged worker script next to the host assembly.</summary>
     public static string DefaultWorkerScriptPath =>

@@ -1,6 +1,10 @@
 # Keep shell scripts LF so they stay runnable under bash/WSL
 * text=auto
 *.sh text eol=lf
+# Keep PowerShell sources and pinned host assets LF so SHA-256 pins are checkout-stable
+*.ps1 text eol=lf
+*.psm1 text eol=lf
+*.psd1 text eol=lf
 *.bat text eol=crlf
 *.cmd text eol=crlf
 # Blueprint pack hashes are verified over exact file bytes; keep LF everywhere
