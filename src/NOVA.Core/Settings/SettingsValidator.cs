@@ -72,6 +72,11 @@ public static class SettingsValidator
             errors.Add(new SettingsValidationError("appearance.theme", "Theme value is not supported."));
         }
 
+        if (!Enum.IsDefined(normalized.AppearanceSettings.InterfaceStyle))
+        {
+            errors.Add(new SettingsValidationError("appearance.interfaceStyle", "Interface style value is not supported."));
+        }
+
         var language = normalized.LanguageSettings;
         if (string.IsNullOrWhiteSpace(language.UiLanguage) || language.UiLanguage.Length > 35)
         {

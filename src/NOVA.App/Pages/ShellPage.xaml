@@ -9,6 +9,7 @@
     <NavigationView
         x:Name="NavView"
         AlwaysShowHeader="True"
+        Background="{StaticResource NovaShellBackgroundBrush}"
         IsBackButtonVisible="Visible"
         IsPaneOpen="True"
         IsSettingsVisible="False"
@@ -21,6 +22,7 @@
                 <TextBlock
                     FontSize="20"
                     FontWeight="SemiBold"
+                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                     Text="NOVA" />
                 <TextBlock
                     FontSize="12"

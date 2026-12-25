@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Page
+    x:Class="NOVA.Pages.ExperimentalPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+    <ScrollViewer>
+        <StackPanel Padding="24" Spacing="16">
+            <StackPanel Spacing="4">
+                <TextBlock x:Name="TitleText" Style="{StaticResource NovaPageTitleStyle}" />
+                <TextBlock
+                    x:Name="DescriptionText"
+                    Style="{StaticResource NovaSecondaryTextStyle}"
+                    Text="Preview whole-application interface styles. Choosing a style restyles every route immediately and saves the choice in validated settings. Experimental styles use their own contrast palette; the Theme setting applies to Fluent (production)." />
+            </StackPanel>
+
+            <InfoBar
+                x:Name="ExpInfoBar"
+                IsClosable="True"
+                IsOpen="False" />
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="12">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="Apply an interface style to the whole app" />
+                    <RadioButton
+                        x:Name="FluentRadio"
+                        AutomationProperties.Name="Fluent (production)"
+                        Checked="OnStyleChecked"
+                        Content="Fluent (production)"
+                        GroupName="ExperimentalStyle" />
+                    <RadioButton
+                        x:Name="NeumorphismRadio"
+                        AutomationProperties.Name="Neumorphism"
+                        Checked="OnStyleChecked"
+                        Content="Neumorphism"
+                        GroupName="ExperimentalStyle" />
+                    <RadioButton
+                        x:Name="GlassRadio"
+                        AutomationProperties.Name="Glassmorphism"
+                        Checked="OnStyleChecked"
+                        Content="Glassmorphism"
+                        GroupName="ExperimentalStyle" />
+                    <RadioButton
+                        x:Name="CyberRadio"
+                        AutomationProperties.Name="Cyber futuristic"
+                        Checked="OnStyleChecked"
+                        Content="Cyber futuristic"
+                        GroupName="ExperimentalStyle" />
+                    <RadioButton
+                        x:Name="MinimalRadio"
+                        AutomationProperties.Name="Minimal modern"
+                        Checked="OnStyleChecked"
+                        Content="Minimal modern"
+                        GroupName="ExperimentalStyle" />
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource NovaCardStyle}">
+                <StackPanel Spacing="8">
+                    <TextBlock Style="{StaticResource NovaSectionTitleStyle}" Text="How the active style renders" />
+                    <TextBlock
+                        Text="The cards, shell background and text styles here and on every other route share the active style tokens. Platform buttons and controls keep their Fluent defaults using the style's contrast palette."
+                        TextWrapping="Wrap"
+                        Style="{StaticResource NovaSecondaryTextStyle}" />
+                    <Button
+                        AutomationProperties.Name="Sample styled button"
+                        Click="OnPreviewButtonClick"
+                        Content="Sample styled button" />
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</Page>

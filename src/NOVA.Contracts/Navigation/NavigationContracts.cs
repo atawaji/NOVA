@@ -39,6 +39,9 @@ public static class RouteIds
     /// <summary>Help route.</summary>
     public const string Help = "help";
 
+    /// <summary>Experimental UI route (style preview surface, not a production route).</summary>
+    public const string Experimental = "experimental";
+
     /// <summary>All required shell route identifiers.</summary>
     public static IReadOnlyList<string> All { get; } =
     [
@@ -53,7 +56,8 @@ public static class RouteIds
         Plugins,
         Activity,
         Settings,
-        Help
+        Help,
+        Experimental
     ];
 }
 

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using NOVA.Contracts.Navigation;
 using NOVA.Contracts.Settings;
 using NOVA.Core.Settings;
@@ -46,7 +47,7 @@ public sealed class SettingsServiceTests : IDisposable
 
         var requested = new NovaSettings(
             Application: new ApplicationSettings(RouteIds.Activity),
-            Appearance: new AppearanceSettings(AppTheme.Dark, ReducedMotion: true),
+            Appearance: new AppearanceSettings(AppTheme.Dark, ReducedMotion: true, InterfaceStyle.Neumorphism),
             Language: new LanguageSettings("en-GB", AssistantVerbosity.Detailed),
             Privacy: new PrivacySettings(7, 250, IncludeTargetSummaries: false),
             Diagnostics: new DiagnosticsSettings(DiagnosticLevel.Warning),
@@ -65,6 +66,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(RouteIds.Activity, loaded.Settings.ApplicationSettings.StartRouteId);
         Assert.Equal(AppTheme.Dark, loaded.Settings.AppearanceSettings.Theme);
         Assert.True(loaded.Settings.AppearanceSettings.ReducedMotion);
+        Assert.Equal(InterfaceStyle.Neumorphism, loaded.Settings.AppearanceSettings.InterfaceStyle);
         Assert.Equal("en-GB", loaded.Settings.LanguageSettings.UiLanguage);
         Assert.Equal(AssistantVerbosity.Detailed, loaded.Settings.LanguageSettings.Verbosity);
         Assert.Equal(7, loaded.Settings.PrivacySettings.ActivityRetentionDays);
@@ -99,7 +101,7 @@ public sealed class SettingsServiceTests : IDisposable
     {
         var invalid = new NovaSettings(
             Application: new ApplicationSettings("missing-route"),
-            Appearance: new AppearanceSettings((AppTheme)999),
+            Appearance: new AppearanceSettings((AppTheme)999, InterfaceStyle: (InterfaceStyle)999),
             Language: new LanguageSettings("not a language!", (AssistantVerbosity)999),
             Diagnostics: new DiagnosticsSettings((DiagnosticLevel)999),
             Modules: new ModuleSettings(["valid", " ", new string('x', 101)]));
@@ -109,6 +111,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.False(result.IsValid);
         Assert.Contains(result.Errors, error => error.Field == "application.startRouteId");
         Assert.Contains(result.Errors, error => error.Field == "appearance.theme");
+        Assert.Contains(result.Errors, error => error.Field == "appearance.interfaceStyle");
         Assert.Contains(result.Errors, error => error.Field == "language.uiLanguage");
         Assert.Contains(result.Errors, error => error.Field == "language.verbosity");
         Assert.Contains(result.Errors, error => error.Field == "diagnostics.minimumLevel");
@@ -220,6 +223,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.True(reset.Success);
         Assert.Equal(AppTheme.System, service.Current.AppearanceSettings.Theme);
         Assert.False(service.Current.AppearanceSettings.ReducedMotion);
+        Assert.Equal(InterfaceStyle.Fluent, service.Current.AppearanceSettings.InterfaceStyle);
 
         var reloaded = new SettingsService(_directory);
         var loaded = await reloaded.LoadAsync();
@@ -247,6 +251,55 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.True(MandatorySecurityPolicy.ConfirmationRequired);
         Assert.False(MandatorySecurityPolicy.ElevationAllowed);
         Assert.False(MandatorySecurityPolicy.RawShellExecutionAllowed);
+    }
+
+    [Fact]
+    public void EverySupportedInterfaceStyleValidatesAndRoundTripsThroughJson()
+    {
+        Assert.Equal(Enum.GetValues<InterfaceStyle>(), InterfaceStyles.All);
+        foreach (var style in InterfaceStyles.All)
+        {
+            var settings = NovaSettings.CreateDefault() with
+            {
+                Appearance = new AppearanceSettings(InterfaceStyle: style)
+            };
+            Assert.True(SettingsValidator.Validate(settings).IsValid);
+
+            var json = JsonSerializer.Serialize(settings, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                Converters = { new JsonStringEnumConverter() }
+            });
+            var roundTripped = JsonSerializer.Deserialize<NovaSettings>(json, new JsonSerializerOptions
+            {
+                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+                PropertyNameCaseInsensitive = true,
+                Converters = { new JsonStringEnumConverter() }
+            });
+            Assert.Equal(style, roundTripped?.AppearanceSettings.InterfaceStyle);
+        }
+    }
+
+    [Fact]
+    public async Task LegacySettingsWithoutInterfaceStyleLoadAsFluent()
+    {
+        Directory.CreateDirectory(_directory);
+        var service = new SettingsService(_directory);
+        await File.WriteAllTextAsync(
+            service.SettingsFilePath,
+            """
+            {
+              "schemaVersion": 1,
+              "application": { "startRouteId": "dashboard" },
+              "appearance": { "theme": "Dark" }
+            }
+            """);
+
+        var loaded = await service.LoadAsync();
+
+        Assert.Equal(SettingsLoadStatus.Loaded, loaded.Status);
+        Assert.Equal(AppTheme.Dark, loaded.Settings.AppearanceSettings.Theme);
+        Assert.Equal(InterfaceStyle.Fluent, loaded.Settings.AppearanceSettings.InterfaceStyle);
     }
 
     [Fact]
@@ -295,6 +348,7 @@ public sealed class SettingsServiceTests : IDisposable
         Assert.Equal(1, document.RootElement.GetProperty("schemaVersion").GetInt32());
         Assert.Equal("dashboard", document.RootElement.GetProperty("application").GetProperty("startRouteId").GetString());
         Assert.Equal("System", document.RootElement.GetProperty("appearance").GetProperty("theme").GetString());
+        Assert.Equal("Fluent", document.RootElement.GetProperty("appearance").GetProperty("interfaceStyle").GetString());
         Assert.False(document.RootElement.TryGetProperty("applicationSettings", out _));
         Assert.False(document.RootElement.TryGetProperty("appearanceSettings", out _));
         Assert.False(document.RootElement.TryGetProperty("languageSettings", out _));

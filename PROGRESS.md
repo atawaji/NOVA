@@ -58,15 +58,17 @@ Source blueprint references:
 
 ## Current snapshot
 
-- **As of:** 2026-12-24
-- **Last commit:** `8e6b8c7` (F08 PowerShell automation host) is committed locally and
-  awaiting push/hosted CI; earlier `6524c0e` (F07), `b9871da` (F06), `19520a3` (F05),
-  `12fc608` (F17), `3df382e` (F03), `ed0b23f` (F04) and `a1133e7` (F02) also await push.
-  Hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully. The F09
-  C# Windows integration layer completion slice is in the working tree pending its own
-  commit and hosted run.
+- **As of:** 2026-12-25
+- **Last commit:** `c04ecfa` (records hosted CI success for the PowerShell timeout fix;
+  local) on top of `00da282`, `9a39a5e` and F09 completion `a4fe963`; earlier F02-F08
+  feature commits also await push. Hosted GitHub Actions run `51852007102` for `c04ecfa`
+  completed successfully. An additive whole-application interface-style slice (13th
+  Experimental route, validated `appearance.interfaceStyle`, live token swap and matched
+  contrast themes) is in the working tree pending its own commit and hosted run.
 - **Overall build status:** Phase 1 complete and gate **MET** (2026-12-21) with
-  limitations. The shell starts reliably, all 12 routes open, F01 (desktop shell and
+  limitations. The shell starts reliably, all 12 phase-gate routes open plus an additive
+  thirteenth Experimental route (added 2026-12-25, previews whole-application interface
+  styles; see the evidence log), F01 (desktop shell and
   navigation), F02 (assistant conversation), F03 (CIE language engine integration),
   F04 (dialogue, clarification and context), F17 (vocabulary, synonyms and learning),
   F26 (activity/diagnostics/audit) and F28 (settings/configuration) are Done. Phase 2 is
@@ -110,17 +112,18 @@ Source blueprint references:
 - **Program Completion Declaration:** Not started.
 - **Debugging phase (D0-D9):** Not started - cannot begin until the declaration passes.
 
-**Verified baseline (2026-12-24, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
+**Verified baseline (2026-12-25, Windows x64 OS 10.0.26300, SDKs 8.0.424 and 10.0.405,
 target PowerShell 7.6.11):**
 
 | Check | Result |
 |---|---|
-| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline after F09 completion slice (`C:\Temp\opencode\f09-verify.log`); hosted GitHub Actions run `50841600361` for `8c1c28a` completed successfully (`3df382e`, `ed0b23f`, `a1133e7`, `12fc608`, `19520a3`, `b9871da`, `6524c0e`, `8e6b8c7` and the F09 commit pending push) |
+| `eng/verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>` | **PASS** local full pipeline for the interface-style UI slice (`C:\Temp\opencode\ui-verify.log`); hosted GitHub Actions run `51852007102` for `c04ecfa` completed successfully (earlier run `50841600361` for `8c1c28a` also succeeded; F02-F09 and CI-fix commits await push) |
 | `dotnet build NOVA.sln` (Debug) | 0 errors, 0 warnings in NOVA-owned projects; only 5 pre-existing CIE warnings in full builds |
 | `dotnet build NOVA.sln -c Release` | 0 errors; NOVA-owned 0 warnings; 5 pre-existing CIE warnings (CS0105 x4, CS8602 x1) |
-| `dotnet test NOVA.sln -c Release` | **393 passed, 0 failed** (`net10.0`): language 77, core 157 (navigation 6, settings 16, activity 10, architecture 9, language coordinator 16, conversation 15, vocabulary learning 15, capability registry 20, plan pipeline 28, authorization 22), PowerShell host 48, Windows integration 76, capability boundary 17, persistence 18 |
+| `dotnet test NOVA.sln -c Release` | **395 passed, 0 failed** (`net10.0`): language 77, core 159 (navigation 6, settings 18, activity 10, architecture 9, language coordinator 16, conversation 15, vocabulary learning 15, capability registry 20, plan pipeline 28, authorization 22), PowerShell host 48, Windows integration 76, capability boundary 17, persistence 18 |
 | `dotnet test CIE/CIE.sln` | 14 projects, **191 passed, 0 failed** (`net8.0`), CIE unchanged |
-| `src/NOVA.App` route smoke (`eng/smoke-phase1.ps1`) | **12/12 routes** exited 0, wrote `window-loaded`, isolated data dir recorded 12 `shell.start` events |
+| `src/NOVA.App` route smoke (`eng/smoke-phase1.ps1`) | **13/13 routes** exited 0, wrote `window-loaded`, isolated data dir recorded 13 `shell.start` events (`C:\Temp\opencode\ui-smoke.log`) |
+| `src/NOVA.App` interface-style UI (`winapp ui`, isolated data) | 20/20 runtime style transitions persisted the selected style; 10/10 style × Light/Dark launches exited 0 with `window-loaded` markers; Experimental switch notice, Settings save/reset style changes, route traversal after style swap and screenshot contrast review verified |
 | `src/NOVA.App` Assistant/Capabilities/Console UI Automation checks (`winapp ui`) | F03/F04 dialogue, F02 conversation, F17 vocabulary learning and F05 Capabilities browser verified; F06 Console verified proposal inspection/preflight; F07 Console verified permission-missing denial, explicit grant persistence, confirmation-required denial, exact-plan preview/issuance, single-use token consumption (`authorized`) and `implementation_unavailable` with privacy-minimized authorization/confirmation activity |
 | `src/NOVA.App` local launch (`NOVA.exe` / `dotnet run`) | wrote `window-loaded` marker and exited **0**; Release MSIX publish produced unsigned development package (non-fatal `mspdbcmf.exe` warning); publish output includes `worker/NovaPowerShellWorker.ps1` and `modules/NovaHostProbe/*` |
 | Pester `tests/PowerShell` | **26 passed, 0 failed** (Pester 6.3.0; 11 Spike A + 15 F08 probe/policy tests) |
@@ -333,7 +336,7 @@ Spec: `NOVA_Blueprint_Pack/docs/features/`; plan: `NOVA_Blueprint_Pack/plans/`.
 
 | ID | Feature | Priority | Phase | Status | Current evidence / notes |
 |---|---|---|---|---:|---|
-| F01 | Desktop shell and navigation | P0 | 1 | **Done** | Phase 1 slice: `RouteRegistry`/`NavigationService` (12 routes, bounded history/back), `ShellPage` NavigationView/back/frame, Dashboard/Activity/Settings pages, placeholders, `AppServices`; 6 navigation tests, 3 architecture boundary tests, `eng/smoke-phase1.ps1` 12/12 routes exit 0/marker/12 `shell.start` records; `winapp ui` UI Automation walkthrough verified keyboard Tab/arrow/Enter traversal and activation for all 12 routes, accessible names for nav/controls/cards, back navigation, export preview dialog, resize 900x600/520x500 with compact pane and keyboard toggle, and reduced-motion preference toggle saved to settings |
+| F01 | Desktop shell and navigation | P0 | 1 | **Done** | Phase 1 slice: `RouteRegistry`/`NavigationService` (12 routes, bounded history/back), `ShellPage` NavigationView/back/frame, Dashboard/Activity/Settings pages, placeholders, `AppServices`; 6 navigation tests, 3 architecture boundary tests, `eng/smoke-phase1.ps1` 12/12 routes exit 0/marker/12 `shell.start` records; `winapp ui` UI Automation walkthrough verified keyboard Tab/arrow/Enter traversal and activation for all 12 routes, accessible names for nav/controls/cards, back navigation, export preview dialog, resize 900x600/520x500 with compact pane and keyboard toggle, and reduced-motion preference toggle saved to settings; 2026-12-25 additive slice: Experimental route added as the 13th route with whole-application interface-style tokens, live `ThemeManager` token dictionary swap plus shell rebuild, validated `appearance.interfaceStyle`, Settings/Experimental pickers, `NavigationServiceTests` count 13, route smoke 13/13 with 13 `shell.start` records, 20/20 runtime transitions persisted, 10/10 Fluent/Neumorphism/Glassmorphism/Cyber/MinimalModern × Light/Dark launches exit 0 with window-loaded markers, `winapp ui` verified style-applied notice, route traversal after swap and Settings save/reset, and captured screenshots reviewed for contrast in all 10 style/theme combinations |
 | F02 | Assistant conversation | P0 | 2 | **Done** | `NOVA.Contracts.Conversation` entry kinds/action cards/snapshots/progress; `ConversationService` + `ConversationResponseBuilder` over F03/F04 coordinator (serialized turns, bounded 200-entry in-memory session history, staged progress, cancellation/abandon/correction/expiry/reset recovery, privacy-safe); rebuilt `AssistantPage` text-first history/composer/progress surface with structured NOT-executed action cards; 15 conversation tests + contract boundary test (167 total NOVA tests); UI Automation verified empty-input, clarification text reply, proposal card, abandon, correction, reset and history across route navigation; CIE unmodified |
 | F03 | CIE language engine integration | P0 | 2 | **Done** | Contracts + adapter + mapper + 61 language tests (`4583f03` + `3df382e`); `LanguageInterpretationService` timeout/cancellation/session recovery/privacy-safe activity; `AssistantPage` interpretation preview (proposals labeled NOT executed); deterministic configured-intent disambiguation end-to-end; UI Automation verified ready/clarification/follow-up/reset; architecture boundaries keep CIE/process/PowerShell out of Core/Contracts/views; CIE unmodified (191 tests) |
 | F04 | Dialogue, clarification and context | P0 | 2 | **Done** | Idle context expiry (default 5 min via `TimeProvider`), explicit abandon preserving session and explicit correction clearing pending context; validation-aware accessible Assistant controls in `AssistantPage`; `language.session.expired`/`language.session.abandon`/`language.correct` privacy-safe audits; 3 new adapter dialogue tests + 7 new coordinator tests (151 total NOVA tests); UI Automation verified abandon/fresh request, invalid-slot re-ask, correction, reset; proposals never execute; CIE unmodified |
@@ -1141,9 +1144,9 @@ Implementation (2026-12-24):
   and function errors/policy denials use safe messages without raw input.
 - **Packaged assets:** `NOVA.PowerShell.csproj` copies worker and `NovaHostProbe` assets
   to build/publish output; pinned SHA-256 values are
-  `87d10f6ecb7a0c7b4ae95985b1bda8f6944f9564c17489e0de2707b71391d8d9` (worker),
+  `b82db94c2e1b3bafa1968d45b31823bd078a14d277f2fae795d8272d0a384de1` (worker),
   `7506a3183a5a5f8e69842677d91b01250c024ffc459f6c87f4fb598bfd5aba96` (probe manifest)
-  and `ce6ddfc8ff8a5fb2e2295e2b8a684f8fe4fa04064d1a4fb2f286335e4174ef0a` (probe script).
+  and `722ca4f96f1c190d6f5b2a76d5ea835aec4b139e4209ddeb266cca1ce1317779` (probe script).
   `NOVA.App` references `NOVA.PowerShell` only for asset flow; `AppServices` does not
   compose the host yet, so no PowerShell-backed capability reaches it (F09 later bound
   only separate Windows adapters).
@@ -2023,4 +2026,51 @@ slice; keep commits, commands, test counts and limitations exact.
   and 0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **393 passed, 0 failed**;
   CIE **191 passed** unmodified; Spikes A-E PASS; unsigned MSIX publish; Pester
   **26 passed, 0 failed**; PSScriptAnalyzer **0 findings across 12 files**. Hosted CI run
-  `51792130818` on `00da282` succeeded (2026-12-25).
+  `51792130818` on `00da282` succeeded (2026-12-25); hosted CI run `51852007102` on
+  `c04ecfa` (recorded hosted CI success for the timeout fix) succeeded (2026-12-25).
+- **2026-12-25 - additive whole-application interface-style UI slice (working tree based on `c04ecfa`).**
+  Added the 13th `experimental` route (Experiment group) plus `NovaToken{Style}_*`
+  interface-style token sets for Fluent, Neumorphism, Glassmorphism, Cyber futuristic and
+  Minimal modern; validated/persisted `appearance.interfaceStyle` with legacy documents
+  defaulting to Fluent; Settings and Experimental pickers; `ThemeManager` applying styles
+  by merging a fresh application-level `ResourceDictionary` (canonical
+  `NovaShellBackgroundBrush`, `NovaCardStyle`, `NovaPageTitleStyle`,
+  `NovaSectionTitleStyle`, `NovaSecondaryTextStyle` keys) then removing the previous
+  dictionary and rebuilding the shell on the active route; and `ResolveElementTheme`
+  selecting a matching contrast theme for platform controls (Light for Neumorphism,
+  Glassmorphism and Minimal modern; Dark for Cyber futuristic; Theme setting for Fluent).
+  Fixed the runtime style-switch crash (WinUI `ResourceDictionary.set_Item` COMException
+  `0x800F0902` / stowed `0xc000027b` on repeated in-place token overwrites) by giving
+  each application its own merged dictionary instead of overwriting entries; canonical
+  Fluent tokens renamed to `NovaTokenFluent_*`. Added `ShellNotices` so the success
+  InfoBar posted when a style rebuilds the shell is displayed by the new shell instead of
+  the discarded page; Settings save/reset post through the same path. The change is
+  visual-only: no route/capability/authorization/execution behavior changed and CIE and
+  PowerShell host assets are untouched. Verified full local pipeline
+  `eng/verify-phase0.ps1 -WorkerPwsh C:\Temp\opencode\pwsh-7.6.11\pwsh.exe` **PASS**
+  (`C:\Temp\opencode\ui-verify.log`): pack 96/96; Debug/Release builds 0 errors and 0
+  NOVA warnings (5 pre-existing CIE warnings); NOVA tests **395 passed, 0 failed**
+  (`NOVA.Language.Tests` 77, `NOVA.Core.Tests` 159 = 6 navigation + 18 settings + 10
+  activity + 9 architecture + 16 language coordinator + 15 conversation + 15 vocabulary
+  learning + 20 capability registry + 28 plan pipeline + 22 authorization,
+  `NOVA.PowerShell.Tests` 48, `NOVA.Windows.Tests` 76,
+  `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18); CIE
+  **191 passed** unmodified; Spikes A-E PASS; unsigned development MSIX publish; Pester
+  **26 passed, 0 failed**; PSScriptAnalyzer **0 findings across 12 PowerShell files**.
+  Route smoke `eng/smoke-phase1.ps1` (`C:\Temp\opencode\ui-smoke.log`): 13/13 routes
+  exited 0, wrote `window-loaded` and recorded 13 `shell.start` events. Isolated launch
+  matrix (`C:\Temp\opencode\launch-matrix\`): all 10 style × Light/Dark combinations
+  exited 0 with window-loaded markers. Runtime style matrix
+  (`C:\Temp\opencode\ui-style-matrix.log`): all 20 style-to-style transitions stayed
+  alive and persisted the selected `interfaceStyle`. `winapp ui` flows on isolated data
+  verified Experimental Fluent -> Neumorphism switch saved the style, rebuilt the shell
+  and displayed `Style applied`, then navigated Assistant/Console/Capabilities/Activity/
+  Settings while alive; Settings save of Cyber futuristic displayed `Settings saved`;
+  Restore defaults (confirmed) restored Fluent/System and displayed `Defaults restored`;
+  captured screenshots (`C:\Temp\opencode\ui-shots-Light\`,
+  `C:\Temp\opencode\ui-shots-Dark\`) reviewed for contrast across all 10 style/theme
+  combinations. Limitations: UI verification is automated UI Automation plus local
+  screenshot review on Windows x64 `10.0.26300` (no human Narrator/high-contrast session
+  and no disposable-VM/other-OS validation); experimental styles choose fixed light/dark
+  contrast themes while Fluent follows the Theme setting; typography/control templates
+  and layout remain Fluent; new commit and hosted CI run pending.

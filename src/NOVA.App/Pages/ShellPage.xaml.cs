@@ -65,6 +65,12 @@ public sealed partial class ShellPage : Page
         {
             ApplyRoute(route);
         }
+
+        var notice = ShellNotices.Consume();
+        if (notice is not null)
+        {
+            ShowMessage(notice.Title, notice.Message, notice.Severity);
+        }
     }
 
     private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -160,12 +166,9 @@ public sealed partial class ShellPage : Page
 
     private void ApplyTheme(NovaSettings settings)
     {
-        RequestedTheme = settings.AppearanceSettings.Theme switch
-        {
-            AppTheme.Light => ElementTheme.Light,
-            AppTheme.Dark => ElementTheme.Dark,
-            _ => ElementTheme.Default
-        };
+        RequestedTheme = ThemeManager.ResolveElementTheme(
+            settings.AppearanceSettings.InterfaceStyle,
+            settings.AppearanceSettings.Theme);
     }
 
     private void ShowMessage(string title, string message, InfoBarSeverity severity)

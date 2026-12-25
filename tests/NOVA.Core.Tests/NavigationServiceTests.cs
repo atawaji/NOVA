@@ -10,7 +10,7 @@ public sealed class NavigationServiceTests
     public void RegistryContainsEveryRequiredRouteInDisplayOrder()
     {
         Assert.Equal(RouteIds.All, RouteRegistry.Routes.Select(route => route.Id).ToArray());
-        Assert.Equal(12, RouteRegistry.Routes.Count);
+        Assert.Equal(13, RouteRegistry.Routes.Count);
         Assert.Equal(RouteRegistry.Routes.Count, RouteRegistry.Routes.Select(route => route.Id).Distinct(StringComparer.Ordinal).Count());
 
         foreach (var route in RouteRegistry.Routes)

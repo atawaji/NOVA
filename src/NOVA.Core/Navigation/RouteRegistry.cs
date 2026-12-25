@@ -82,7 +82,13 @@ public static class RouteRegistry
             "Help",
             "Guidance, safety explanations and supported workflows.",
             "Configure",
-            "\uE897")
+            "\uE897"),
+        new(
+            RouteIds.Experimental,
+            "Experimental",
+            "Experimental UI style previews. Not a replacement for the production shell.",
+            "Experiment",
+            "\uE945")
     ];
 
     private static readonly IReadOnlyDictionary<string, RouteDefinition> ById =

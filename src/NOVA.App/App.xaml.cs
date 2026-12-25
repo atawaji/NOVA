@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 using NOVA.Services;
 
 namespace NOVA;
@@ -25,6 +25,7 @@ public partial class App : Application
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
         AppServices.Initialize();
+        ThemeManager.Apply(AppServices.Settings.Current.AppearanceSettings.InterfaceStyle);
         _window = new MainWindow();
         _window.Activate();
     }

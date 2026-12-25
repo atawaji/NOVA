@@ -29,7 +29,8 @@ $routes = @(
     'plugins',
     'activity',
     'settings',
-    'help'
+    'help',
+    'experimental'
 )
 
 if ([string]::IsNullOrWhiteSpace($ExePath)) {

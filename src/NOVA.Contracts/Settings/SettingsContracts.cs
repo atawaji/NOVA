@@ -15,6 +15,39 @@ public enum AppTheme
     Dark
 }
 
+/// <summary>Whole-application interface style.</summary>
+public enum InterfaceStyle
+{
+    /// <summary>Production Fluent look backed by the system theme.</summary>
+    Fluent,
+
+    /// <summary>Soft-UI neumorphism: monochrome surfaces with dual-tone edges.</summary>
+    Neumorphism,
+
+    /// <summary>Glassmorphism: translucent cards over a colorful backdrop.</summary>
+    Glassmorphism,
+
+    /// <summary>Cyber futuristic: dark surfaces with neon accents.</summary>
+    Cyber,
+
+    /// <summary>Minimal modern: clean spacing and subtle borders.</summary>
+    MinimalModern
+}
+
+/// <summary>Ordered list of supported interface styles.</summary>
+public static class InterfaceStyles
+{
+    /// <summary>All styles selectable by the user, in display order.</summary>
+    public static readonly IReadOnlyList<InterfaceStyle> All =
+    [
+        InterfaceStyle.Fluent,
+        InterfaceStyle.Neumorphism,
+        InterfaceStyle.Glassmorphism,
+        InterfaceStyle.Cyber,
+        InterfaceStyle.MinimalModern
+    ];
+}
+
 /// <summary>Assistant response detail preference.</summary>
 public enum AssistantVerbosity
 {
@@ -48,7 +81,11 @@ public sealed record ApplicationSettings(string StartRouteId = Navigation.RouteI
 /// <summary>Appearance settings.</summary>
 /// <param name="Theme">Requested application theme.</param>
 /// <param name="ReducedMotion">Whether decorative animation should be reduced.</param>
-public sealed record AppearanceSettings(AppTheme Theme = AppTheme.System, bool ReducedMotion = false);
+/// <param name="InterfaceStyle">Whole-application interface style.</param>
+public sealed record AppearanceSettings(
+    AppTheme Theme = AppTheme.System,
+    bool ReducedMotion = false,
+    InterfaceStyle InterfaceStyle = InterfaceStyle.Fluent);
 
 /// <summary>Language and presentation settings.</summary>
 /// <param name="UiLanguage">BCP-47 UI language tag.</param>

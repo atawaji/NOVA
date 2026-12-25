@@ -271,3 +271,31 @@ F07 coverage includes the allow/deny matrix, confirmation requirement for every 
 Environment: same validated Windows x64 build `10.0.26300` host; .NET SDK `10.0.405`. `tests/NOVA.Windows.Tests` adds 76 xUnit tests across 10 files: contracts/outcome normalization (3), OS capability detector (7: non-Windows platform, old build, non-x64 architecture, missing notification API, x64 supported host), system info adapter (8: read-only formatting, cancellation, unsupported platform, failure, optional architecture), application lifecycle adapter (9: launch validation, invalid paths/arguments absent, cancellation, unsupported platform, launcher failure/exception redaction), application catalog (4: allowlisted aliases, unknown identifier, missing executable/directory), shell integration (8: known-folder resolution, invalid enum, containment/traversal/drive-root boundary, existing-directory-only, cancellation, unsupported platform, opener failure), notifications (8: escaped XML, length/control validation, unsupported OS/API/platform, cancellation, presenter failure redaction), capability bridges (9: success/output validation, outcome/error mapping, cancellation token semantics, resolved-application-id match, uncertain launch mapping), plan pipeline integration (7: authorized read-only execution, permission denied before lookup, confirmation-required launch, cancellation/timeout outcomes, unbound capability fail-closed, privacy-safe activity) and architecture boundaries (4: `NOVA.Windows` references, no raw command-line properties on contracts, pages do not reference `NOVA.Windows`, process/PowerShell isolation). All side-effect paths use injected fakes/launchers/presenters/temp directories; no real launch, notification, shell open, shutdown or deletion occurs.
 
 Results: NOVA suite **393 passed, 0 failed** (317 prior + 76 Windows), CIE **191 passed** unmodified, Pester **26 passed, 0 failed**, PSScriptAnalyzer **0 findings across 12 PowerShell files**, full `eng/verify-phase0.ps1` **PASS**, unsigned development MSIX publish OK, pack 96/96. Limitations: Windows integration tests were not run in a disposable VM or on other Windows builds/architectures; only the local host was available. WinRT toast presentation/unpackaged behavior is compiled against Windows SDK projections and exercised through the injected presenter, not presented for real; real application/shell side effects are not exercised in tests. Shell integration and notifications remain adapter-only (unbound capabilities); F08 PowerShell host remains unbound; UI walkthrough is automated UI Automation rather than human Narrator/visual review; local JSONL activity only.
+
+## Experimental interface-style UI slice (2026-12-25)
+Environment: same validated Windows x64 build `10.0.26300` host with portable `pwsh 7.6.11`.
+
+Commands (from repository root):
+
+```powershell
+dotnet build NOVA.sln -c Debug
+dotnet build NOVA.sln -c Release
+dotnet test NOVA.sln -c Release --no-build
+dotnet test CIE/CIE.sln
+pwsh -NoLogo -NoProfile -File eng\smoke-phase1.ps1
+winapp ui inspect -a <pid> --interactive
+pwsh -NoLogo -NoProfile -File eng\verify-phase0.ps1 -WorkerPwsh <pwsh 7.6.11>\pwsh.exe
+```
+
+Results:
+
+| Layer | Result |
+|---|---|
+| `dotnet build NOVA.sln` Debug/Release | 0 errors, 0 NOVA warnings (5 pre-existing CIE warnings) |
+| `dotnet test NOVA.sln -c Release` | **395 passed, 0 failed** (`net10.0`): `NOVA.Language.Tests` 77, `NOVA.Core.Tests` 159 (6 navigation, 18 settings, 10 activity, 9 architecture boundary, 16 language coordinator, 15 conversation, 15 vocabulary learning, 20 capability registry, 28 plan pipeline, 22 authorization), `NOVA.PowerShell.Tests` 48, `NOVA.Windows.Tests` 76, `NOVA.Spike.CapabilityBoundary.Tests` 17, `NOVA.Spike.Persistence.Tests` 18 |
+| `dotnet test CIE/CIE.sln` | **191 passed, 0 failed** (`net8.0`), CIE unmodified |
+| `eng/smoke-phase1.ps1` | 13/13 routes exited 0, wrote `window-loaded`, isolated data dir contained 13 `shell.start` records |
+| `winapp ui` experimental style slice | Experimental radio switch Fluent -> Neumorphism persisted `interfaceStyle` and showed the shell "Style applied" InfoBar after rebuild; navigating Assistant, Console, Capabilities, Activity and Settings after the switch stayed responsive and rendered the new style (including code-behind `NovaCardStyle`/`NovaSecondaryTextStyle` lookups); Settings save of Cyber futuristic persisted and showed "Settings saved"; Restore defaults (confirmed) restored Fluent/System and showed "Defaults restored"; 10 launch combinations (5 styles x Light/Dark) exited 0 with window-loaded markers; 20 runtime style transitions all stayed alive and persisted; isolated screenshots review confirmed readable contrast for every style/theme combination |
+| Pester / PSScriptAnalyzer / pack | 26 passed / 0 failed; 0 findings across 12 PowerShell files; 96/96 pack hashes verified |
+
+Coverage includes validated `appearance.interfaceStyle` persistence, legacy settings without the property loading as Fluent, invalid style enum rejection, JSON round-trips for every style, update/reset preservation and the additive 13th route registry assertions. Test safety uses isolated `NOVA_DATA_DIR` directories and temp files only; no real capability or PowerShell operation was executed and no user data directory was touched. Limitations: style application is UI-layer and verified through automated UI Automation plus local screenshots on the validated host rather than a human Narrator/high-contrast session; fixed-palette experimental styles intentionally choose their own Light/Dark contrast theme while Fluent follows the Theme setting; experimental styles restyle tokens only (typography, control templates and layout remain Fluent); Windows x64 `10.0.26300` only.

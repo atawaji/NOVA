@@ -41,6 +41,23 @@
                         <ComboBoxItem Content="Dark" />
                     </ComboBox>
 
+                    <ComboBox
+                        x:Name="InterfaceStyleBox"
+                        AutomationProperties.Name="Interface style"
+                        AutomationProperties.HelpText="Fluent follows the Theme setting. Experimental styles use their own contrast palette so text and controls stay readable."
+                        Header="Interface style"
+                        HorizontalAlignment="Stretch"
+                        SelectedIndex="0">
+                        <ComboBoxItem Content="Fluent (production)" />
+                        <ComboBoxItem Content="Neumorphism" />
+                        <ComboBoxItem Content="Glassmorphism" />
+                        <ComboBoxItem Content="Cyber futuristic" />
+                        <ComboBoxItem Content="Minimal modern" />
+                    </ComboBox>
+                    <TextBlock
+                        Style="{StaticResource NovaSecondaryTextStyle}"
+                        Text="Fluent (production) follows the Theme setting. Experimental styles use their own contrast palette so text and controls stay readable." />
+
                     <CheckBox
                         x:Name="ReducedMotionBox"
                         AutomationProperties.Name="Reduce decorative motion"

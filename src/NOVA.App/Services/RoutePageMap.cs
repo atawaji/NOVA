@@ -20,6 +20,7 @@ public static class RoutePageMap
         RouteIds.Capabilities => typeof(CapabilitiesPage),
         RouteIds.Activity => typeof(ActivityPage),
         RouteIds.Settings => typeof(SettingsPage),
+        RouteIds.Experimental => typeof(ExperimentalPage),
         _ => typeof(PlaceholderPage)
     };
 }

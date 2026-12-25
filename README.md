@@ -17,14 +17,19 @@ Spikes A-E, WinUI 3 build/launch/MSIX evidence, the SQLite persistence baseline 
 CI verification pipeline.
 
 **Phase 1 (application foundation) is complete as of 2026-12-21, gate MET with recorded
-limitations.** The WinUI 3 shell at `src/NOVA.App/` hosts all 12 routes through the core
-navigation service, with real Dashboard, Activity and Settings pages and accessible
-placeholders for later features. `src/NOVA.Core/` provides validated, versioned settings
-with last-known-good recovery and mandatory security-policy constants (F28 Done) and
-privacy-minimized JSON Lines activity with secret redaction, retention, corrupt-line
-recovery, export preview/export and an Activity UI (F26 Done). F01 (shell and navigation) is Done, including a `winapp ui` UI Automation
-accessibility walkthrough (keyboard traversal/activation, accessible names, compact pane
-resize and reduced-motion toggle). **F03 (CIE language engine integration) is Done as of
+limitations.** The WinUI 3 shell at `src/NOVA.App/` hosts all 12 phase-gate routes plus
+an additive Experimental route through the core navigation service, with real Dashboard,
+Activity and Settings pages and accessible placeholders for later features. The
+Experimental route previews and applies whole-application visual styles (Fluent,
+neumorphism, glassmorphism, cyber and minimal) saved in validated settings via
+`appearance.interfaceStyle`; platform controls follow a matching contrast palette, and
+no route, capability or execution behavior changes. `src/NOVA.Core/` provides validated,
+versioned settings with last-known-good recovery and mandatory security-policy constants
+(F28 Done) and privacy-minimized JSON Lines activity with secret redaction, retention,
+corrupt-line recovery, export preview/export and an Activity UI (F26 Done). F01 (shell
+and navigation) is Done, including a `winapp ui` UI Automation accessibility walkthrough
+(keyboard traversal/activation, accessible names, compact pane resize and reduced-motion
+toggle). **F03 (CIE language engine integration) is Done as of
 2026-12-21**, **F04 (dialogue, clarification and context) is Done as of 2026-12-22**
 and **F02 (assistant conversation) is Done as of 2026-12-22**, and **F17 (vocabulary,
 synonyms and learning) is Done as of 2026-12-22**: the Assistant route hosts a text-first

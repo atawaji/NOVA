@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8" ?>
 <Application
     x:Class="NOVA.App"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -10,7 +10,33 @@
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
 
-            <Style x:Key="NovaCardStyle" TargetType="Border">
+            <!--
+                Shared interface tokens. Pages resolve these canonical keys; ThemeManager
+                merges a fresh ResourceDictionary mapping each key to the active style's
+                NovaToken{Style}_* resource and rebuilds the shell so every page
+                re-resolves them. The canonical keys are never overwritten in place, and
+                ThemeManager.ResolveElementTheme selects a matching Fluent contrast
+                palette for platform controls.
+            -->
+
+            <SolidColorBrush x:Key="NovaTokenFluent_Shell" Color="Transparent" />
+
+            <Style x:Key="NovaPageTitleBase" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="28" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="NovaSectionTitleBase" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="18" />
+                <Setter Property="FontWeight" Value="SemiBold" />
+                <Setter Property="Margin" Value="0,0,0,8" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+            <Style x:Key="NovaSecondaryTextBase" TargetType="TextBlock">
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <Style x:Key="NovaTokenFluent_CardStyle" TargetType="Border">
                 <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
                 <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
                 <Setter Property="BorderThickness" Value="1" />
@@ -18,22 +44,120 @@
                 <Setter Property="Padding" Value="16" />
             </Style>
 
-            <Style x:Key="NovaPageTitleStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="28" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="TextWrapping" Value="Wrap" />
+            <Style x:Key="NovaTokenFluent_PageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaPageTitleBase}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
             </Style>
-
-            <Style x:Key="NovaSectionTitleStyle" TargetType="TextBlock">
-                <Setter Property="FontSize" Value="18" />
-                <Setter Property="FontWeight" Value="SemiBold" />
-                <Setter Property="Margin" Value="0,0,0,8" />
-                <Setter Property="TextWrapping" Value="Wrap" />
+            <Style x:Key="NovaTokenFluent_SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSectionTitleBase}">
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorPrimaryBrush}" />
             </Style>
-
-            <Style x:Key="NovaSecondaryTextStyle" TargetType="TextBlock">
+            <Style x:Key="NovaTokenFluent_SecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSecondaryTextBase}">
                 <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
-                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
+
+            <!-- Neumorphism (soft UI): card and shell share one surface color; the
+                 dual-tone gradient edge supplies the light top-left and dark
+                 bottom-right rim classic neumorphism builds from paired box shadows. -->
+            <SolidColorBrush x:Key="NovaNeuCardBackgroundBrush" Color="#E0E5EC" />
+            <SolidColorBrush x:Key="NovaNeuTextPrimaryBrush" Color="#FF4A5568" />
+            <SolidColorBrush x:Key="NovaNeuTextSecondaryBrush" Color="#FF52606D" />
+            <LinearGradientBrush x:Key="NovaNeuEdgeBrush" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#FFFFFF" />
+                <GradientStop Offset="0.45" Color="#E0E5EC" />
+                <GradientStop Offset="1" Color="#A3B1C6" />
+            </LinearGradientBrush>
+            <SolidColorBrush x:Key="NovaTokenNeumorphism_Shell" Color="#E0E5EC" />
+            <Style x:Key="NovaTokenNeumorphism_CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource NovaNeuCardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource NovaNeuEdgeBrush}" />
+                <Setter Property="BorderThickness" Value="3" />
+                <Setter Property="CornerRadius" Value="24" />
+                <Setter Property="Padding" Value="20" />
+            </Style>
+            <Style x:Key="NovaTokenNeumorphism_PageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaPageTitleBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaNeuTextPrimaryBrush}" />
+            </Style>
+            <Style x:Key="NovaTokenNeumorphism_SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSectionTitleBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaNeuTextPrimaryBrush}" />
+            </Style>
+            <Style x:Key="NovaTokenNeumorphism_SecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSecondaryTextBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaNeuTextSecondaryBrush}" />
+            </Style>
+
+            <!-- Glassmorphism: translucent cards floating over a colorful backdrop. -->
+            <SolidColorBrush x:Key="NovaGlassCardBackgroundBrush" Color="#66FFFFFF" />
+            <SolidColorBrush x:Key="NovaGlassCardBorderBrush" Color="#80FFFFFF" />
+            <SolidColorBrush x:Key="NovaGlassTextPrimaryBrush" Color="#FF1F2A44" />
+            <SolidColorBrush x:Key="NovaGlassTextSecondaryBrush" Color="#CC1F2A44" />
+            <LinearGradientBrush x:Key="NovaTokenGlassmorphism_Shell" Opacity="0.72" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#FF7C3AED" />
+                <GradientStop Offset="0.5" Color="#FF0EA5E9" />
+                <GradientStop Offset="1" Color="#FF3B82F6" />
+            </LinearGradientBrush>
+            <Style x:Key="NovaTokenGlassmorphism_CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource NovaGlassCardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource NovaGlassCardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1.5" />
+                <Setter Property="CornerRadius" Value="16" />
+                <Setter Property="Padding" Value="20" />
+            </Style>
+            <Style x:Key="NovaTokenGlassmorphism_PageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaPageTitleBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaGlassTextPrimaryBrush}" />
+            </Style>
+            <Style x:Key="NovaTokenGlassmorphism_SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSectionTitleBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaGlassTextPrimaryBrush}" />
+            </Style>
+            <Style x:Key="NovaTokenGlassmorphism_SecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSecondaryTextBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaGlassTextSecondaryBrush}" />
+            </Style>
+
+            <!-- Cyber futuristic: dark backdrop, angular cards, neon cyan edges. -->
+            <SolidColorBrush x:Key="NovaCyberCardBackgroundBrush" Color="#CC0A0D14" />
+            <SolidColorBrush x:Key="NovaCyberCardBorderBrush" Color="#FF00E5FF" />
+            <SolidColorBrush x:Key="NovaCyberTextPrimaryBrush" Color="#FFC8E6FF" />
+            <SolidColorBrush x:Key="NovaCyberTextSecondaryBrush" Color="#FF7FC5E0" />
+            <LinearGradientBrush x:Key="NovaTokenCyber_Shell" StartPoint="0,0" EndPoint="1,1">
+                <GradientStop Offset="0" Color="#FF06080D" />
+                <GradientStop Offset="0.6" Color="#FF0A0D14" />
+                <GradientStop Offset="1" Color="#FF13224A" />
+            </LinearGradientBrush>
+            <Style x:Key="NovaTokenCyber_CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource NovaCyberCardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource NovaCyberCardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1.5" />
+                <Setter Property="CornerRadius" Value="0" />
+                <Setter Property="Padding" Value="20" />
+            </Style>
+            <Style x:Key="NovaTokenCyber_PageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaPageTitleBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaCyberTextPrimaryBrush}" />
+            </Style>
+            <Style x:Key="NovaTokenCyber_SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSectionTitleBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaCyberTextPrimaryBrush}" />
+            </Style>
+            <Style x:Key="NovaTokenCyber_SecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSecondaryTextBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaCyberTextSecondaryBrush}" />
+            </Style>
+
+            <!-- Minimal modern: clean surface, hairline border, generous radius. -->
+            <SolidColorBrush x:Key="NovaMinimalCardBackgroundBrush" Color="#FFFFFFFF" />
+            <SolidColorBrush x:Key="NovaMinimalCardBorderBrush" Color="#14000000" />
+            <SolidColorBrush x:Key="NovaMinimalTextPrimaryBrush" Color="#DE000000" />
+            <SolidColorBrush x:Key="NovaMinimalTextSecondaryBrush" Color="#99000000" />
+            <SolidColorBrush x:Key="NovaTokenMinimalModern_Shell" Color="#FFFAFAFA" />
+            <Style x:Key="NovaTokenMinimalModern_CardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{StaticResource NovaMinimalCardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{StaticResource NovaMinimalCardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="12" />
+                <Setter Property="Padding" Value="18" />
+            </Style>
+            <Style x:Key="NovaTokenMinimalModern_PageTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaPageTitleBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaMinimalTextPrimaryBrush}" />
+            </Style>
+            <Style x:Key="NovaTokenMinimalModern_SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSectionTitleBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaMinimalTextPrimaryBrush}" />
+            </Style>
+            <Style x:Key="NovaTokenMinimalModern_SecondaryTextStyle" TargetType="TextBlock" BasedOn="{StaticResource NovaSecondaryTextBase}">
+                <Setter Property="Foreground" Value="{StaticResource NovaMinimalTextSecondaryBrush}" />
             </Style>
         </ResourceDictionary>
     </Application.Resources>

@@ -50,6 +50,10 @@ public sealed partial class SettingsPage : Page
 
         StartRouteBox.SelectedIndex = startIndex;
         ThemeBox.SelectedIndex = Math.Clamp((int)settings.AppearanceSettings.Theme, 0, 2);
+        InterfaceStyleBox.SelectedIndex = Math.Clamp(
+            InterfaceStyles.All.ToList().IndexOf(settings.AppearanceSettings.InterfaceStyle),
+            0,
+            InterfaceStyles.All.Count - 1);
         ReducedMotionBox.IsChecked = settings.AppearanceSettings.ReducedMotion;
         LanguageBox.Text = settings.LanguageSettings.UiLanguage;
         VerbosityBox.SelectedIndex = Math.Clamp((int)settings.LanguageSettings.Verbosity, 0, 1);
@@ -77,7 +81,8 @@ public sealed partial class SettingsPage : Page
             new ApplicationSettings(startRouteId),
             new AppearanceSettings(
                 (AppTheme)Math.Clamp(ThemeBox.SelectedIndex, 0, 2),
-                ReducedMotionBox.IsChecked == true),
+                ReducedMotionBox.IsChecked == true,
+                InterfaceStyles.All[Math.Clamp(InterfaceStyleBox.SelectedIndex, 0, InterfaceStyles.All.Count - 1)]),
             new LanguageSettings(
                 LanguageBox.Text ?? string.Empty,
                 (AssistantVerbosity)Math.Clamp(VerbosityBox.SelectedIndex, 0, 1)),
@@ -106,11 +111,22 @@ public sealed partial class SettingsPage : Page
             var result = await AppServices.SaveSettingsAsync(BuildFromControls());
             if (result.Success)
             {
+                var styleChanged = ThemeManager.Apply(result.Settings.AppearanceSettings.InterfaceStyle);
                 LoadControls(result.Settings);
-                ShowMessage(
-                    "Settings saved",
-                    "Your validated settings are active and will be used on the next launch.",
-                    InfoBarSeverity.Success);
+                if (styleChanged)
+                {
+                    ShellNotices.Post(
+                        "Settings saved",
+                        "Your validated settings are active and will be used on the next launch.",
+                        InfoBarSeverity.Success);
+                }
+                else
+                {
+                    ShowMessage(
+                        "Settings saved",
+                        "Your validated settings are active and will be used on the next launch.",
+                        InfoBarSeverity.Success);
+                }
             }
             else
             {
@@ -150,8 +166,19 @@ public sealed partial class SettingsPage : Page
             var result = await AppServices.ResetSettingsAsync();
             if (result.Success)
             {
+                var styleChanged = ThemeManager.Apply(result.Settings.AppearanceSettings.InterfaceStyle);
                 LoadControls(result.Settings);
-                ShowMessage("Defaults restored", "Built-in default settings are active.", InfoBarSeverity.Success);
+                if (styleChanged)
+                {
+                    ShellNotices.Post(
+                        "Defaults restored",
+                        "Built-in default settings are active.",
+                        InfoBarSeverity.Success);
+                }
+                else
+                {
+                    ShowMessage("Defaults restored", "Built-in default settings are active.", InfoBarSeverity.Success);
+                }
             }
             else
             {

@@ -21,3 +21,5 @@ App starts reliably; every route opens; no view directly invokes OS or PowerShel
 ## Implementation status (2026-12-21)
 Done: shell, route registry/navigation service, 12 routes, real Dashboard/Activity/Settings pages, accessible placeholder pages, automated route/architecture checks and UI Automation-driven accessibility walkthrough (keyboard traversal/activation, accessible names, resize/compact pane, reduced-motion toggle) are complete. See the implementation plan for evidence.
 
+Additive note (2026-12-25): an experimental thirteenth `experimental` route previews whole-application visual styles (`appearance.interfaceStyle`) as a purely visual layer; the 12 phase-gate routes and navigation behavior are unchanged. See `docs/UX_AND_VISUAL_SYSTEM.md` and the root `PROGRESS.md` evidence log.
+

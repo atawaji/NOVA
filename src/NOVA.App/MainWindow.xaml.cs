@@ -1,4 +1,6 @@
 using Microsoft.UI.Xaml;
+using NOVA.Contracts.Settings;
+using NOVA.Services;
 
 namespace NOVA;
 
@@ -7,6 +9,9 @@ namespace NOVA;
 /// </summary>
 public sealed partial class MainWindow : Window
 {
+    private bool _shellRebuildPending;
+    private bool _subscribed;
+
     public MainWindow()
     {
         InitializeComponent();
@@ -20,7 +25,63 @@ public sealed partial class MainWindow : Window
             AppWindow.SetIcon(iconPath);
         }
 
+        ApplyAppearance(AppServices.Settings.Current);
+        AppServices.Settings.Changed += OnSettingsChanged;
+        ThemeManager.ShellRebuildRequested += OnShellRebuildRequested;
+        Closed += OnClosed;
+        _subscribed = true;
+
         RootFrame.Navigate(typeof(Pages.ShellPage));
+    }
+
+    private void OnSettingsChanged(object? sender, SettingsChangedEventArgs e)
+    {
+        DispatcherQueue.TryEnqueue(() =>
+        {
+            if (_subscribed)
+            {
+                ApplyAppearance(e.Settings);
+            }
+        });
+    }
+
+    private void ApplyAppearance(NovaSettings settings)
+    {
+        RootGrid.RequestedTheme = ThemeManager.ResolveElementTheme(
+            settings.AppearanceSettings.InterfaceStyle,
+            settings.AppearanceSettings.Theme);
+    }
+
+    private void OnShellRebuildRequested(InterfaceStyle style)
+    {
+        // A whole-application style change rebuilds the shell so every page re-resolves
+        // the shared token styles against the newly merged token dictionary. Coalesce
+        // quick consecutive changes because the latest tokens are already active.
+        if (_shellRebuildPending)
+        {
+            return;
+        }
+
+        _shellRebuildPending = true;
+        if (!DispatcherQueue.TryEnqueue(() =>
+        {
+            _shellRebuildPending = false;
+            RootFrame.BackStack.Clear();
+            RootFrame.Navigate(typeof(Pages.ShellPage));
+        }))
+        {
+            _shellRebuildPending = false;
+        }
+    }
+
+    private void OnClosed(object sender, WindowEventArgs args)
+    {
+        if (_subscribed)
+        {
+            AppServices.Settings.Changed -= OnSettingsChanged;
+            ThemeManager.ShellRebuildRequested -= OnShellRebuildRequested;
+            _subscribed = false;
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
