@@ -2022,5 +2022,5 @@ slice; keep commits, commands, test counts and limitations exact.
   (`C:\Temp\opencode\ci-fix-verify-final.log`): pack 96/96; Debug/Release builds 0 errors
   and 0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **393 passed, 0 failed**;
   CIE **191 passed** unmodified; Spikes A-E PASS; unsigned MSIX publish; Pester
-  **26 passed, 0 failed**; PSScriptAnalyzer **0 findings across 12 files**. Hosted CI
-  rerun remains pending until push.
+  **26 passed, 0 failed**; PSScriptAnalyzer **0 findings across 12 files**. Hosted CI run
+  `51792130818` on `00da282` succeeded (2026-12-25).
