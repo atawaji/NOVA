@@ -153,6 +153,12 @@ public sealed class PowerShellHostIntegrationTests
         await using var environment = PowerShellTestEnvironment.Create();
         await using var host = environment.CreateProbeHost(defaultTimeoutMilliseconds: 200);
 
+        var warm = await host.InvokeAsync(PowerShellTestEnvironment.ProbeRequest(
+            "Get-NovaHostProbeEcho",
+            PowerShellTestEnvironment.Parameters(("Text", PowerShellParameterValue.FromString("warm"))),
+            timeoutMilliseconds: 5000));
+        Assert.Equal(PowerShellInvocationStatus.Succeeded, warm.Status);
+
         var started = DateTimeOffset.UtcNow;
         var timedOut = await host.InvokeAsync(PowerShellTestEnvironment.ProbeRequest(
             "Test-NovaHostProbeDelay",

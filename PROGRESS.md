@@ -2011,11 +2011,16 @@ slice; keep commits, commands, test counts and limitations exact.
   pins matched the LF blob bytes. Added `*.ps1`, `*.psm1` and `*.psd1` `text eol=lf`
   rules to `.gitattributes`, updated `PowerShellHostAssets` pins to the LF blob hashes
   (`b82db94c...` worker, `9137cb5e...` manifest, `722ca4f9...` script), and refreshed the
-  F08 plan pins and pack `SHA256SUMS.txt`. Verified in a clean detached worktree after a
-  fresh checkout with `core.autocrlf=true` (assets materialized LF with no CR bytes):
-  targeted `NOVA.PowerShell.Tests` **48/48 passed**; full `eng/verify-phase0.ps1
+  F08 plan pins and pack `SHA256SUMS.txt`. Also hardened
+  `Timeout_recycles_worker_marks_outcome_uncertain_and_recovers` by warming the worker
+  before the timed invocation, because a targeted clean-worktree rerun exposed that the
+  200 ms timeout did not cover cold startup and the elapsed `< 6 s` assertion was
+  cold-start dependent. Verified locally in a clean detached worktree after a fresh
+  checkout with `core.autocrlf=true` (assets materialized LF with no CR bytes): targeted
+  `NOVA.PowerShell.Tests` **48/48 passed**; full `eng/verify-phase0.ps1
   -WorkerPwsh C:\Temp\opencode\pwsh-7.6.11\pwsh.exe` **PASS**
-  (`C:\Temp\opencode\ci-fix-verify-2.log`): pack 96/96; Debug/Release builds 0 errors and
-  0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **393 passed, 0 failed**;
+  (`C:\Temp\opencode\ci-fix-verify-final.log`): pack 96/96; Debug/Release builds 0 errors
+  and 0 NOVA warnings (5 pre-existing CIE warnings); NOVA tests **393 passed, 0 failed**;
   CIE **191 passed** unmodified; Spikes A-E PASS; unsigned MSIX publish; Pester
-  **26 passed, 0 failed**; PSScriptAnalyzer **0 findings across 12 files**.
+  **26 passed, 0 failed**; PSScriptAnalyzer **0 findings across 12 files**. Hosted CI
+  rerun remains pending until push.
