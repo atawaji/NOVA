@@ -82,6 +82,16 @@ public sealed partial class MainWindow : Window
             ThemeManager.ShellRebuildRequested -= OnShellRebuildRequested;
             _subscribed = false;
         }
+
+        try
+        {
+            // Bounded best-effort cleanup of the lazily created PowerShell host.
+            AppServices.ShutdownAsync().Wait(TimeSpan.FromSeconds(2));
+        }
+        catch (Exception)
+        {
+            // Window closure proceeds even if host cleanup times out or fails.
+        }
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)

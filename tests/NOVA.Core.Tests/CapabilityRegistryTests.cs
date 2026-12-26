@@ -46,7 +46,7 @@ public sealed class CapabilityRegistryTests : IDisposable
         Assert.Equal("capability_resolved", result.ReasonCode);
         Assert.NotNull(result.Descriptor);
         Assert.Equal(CapabilityRiskLevel.ReadOnly, result.Descriptor.Risk);
-        Assert.Equal(7, registry.GetSnapshot().Entries.Count);
+        Assert.Equal(8, registry.GetSnapshot().Entries.Count);
     }
 
     [Fact]
@@ -117,9 +117,9 @@ public sealed class CapabilityRegistryTests : IDisposable
         var load = await registry.LoadManifestsAsync();
 
         Assert.True(load.Success);
-        Assert.Equal(7, load.BuiltInCount);
+        Assert.Equal(8, load.BuiltInCount);
         Assert.Equal(2, load.ManifestCapabilityCount);
-        Assert.Equal(9, load.RegisteredCount);
+        Assert.Equal(10, load.RegisteredCount);
         Assert.Equal(0, load.RejectedManifestCount);
         Assert.Empty(load.Issues);
 
@@ -255,7 +255,7 @@ public sealed class CapabilityRegistryTests : IDisposable
         Assert.False(load.Success);
         Assert.Equal(2, load.RejectedManifestCount);
         Assert.Equal(1, load.ManifestCapabilityCount);
-        Assert.Equal(8, load.RegisteredCount);
+        Assert.Equal(9, load.RegisteredCount);
         Assert.Contains(load.Issues, issue =>
             issue.Code == "manifest.duplicate_id" && issue.Source == "a-first.json");
         Assert.DoesNotContain(load.Issues, issue => issue.Source == "b-second.json");
@@ -327,7 +327,7 @@ public sealed class CapabilityRegistryTests : IDisposable
         Assert.False(load.Success);
         Assert.Equal(4, load.RejectedManifestCount);
         Assert.Equal(0, load.ManifestCapabilityCount);
-        Assert.Equal(7, load.RegisteredCount);
+        Assert.Equal(8, load.RegisteredCount);
         Assert.Contains(load.Issues, issue =>
             issue.Code == "manifest.invalid_json" && issue.Source == "malformed.json");
         Assert.Contains(load.Issues, issue =>
@@ -519,7 +519,7 @@ public sealed class CapabilityRegistryTests : IDisposable
         var missingLoad = await missingRegistry.LoadManifestsAsync();
 
         Assert.True(missingLoad.Success);
-        Assert.Equal(7, missingLoad.RegisteredCount);
+        Assert.Equal(8, missingLoad.RegisteredCount);
         Assert.Equal(0, missingLoad.RejectedManifestCount);
 
         var filePath = Path.Combine(_directory, "not-a-directory.txt");

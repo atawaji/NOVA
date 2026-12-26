@@ -17,6 +17,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\NOVA.PowerShell\NOVA.PowerShell.csproj" />
     <ProjectReference Include="..\..\src\NOVA.Contracts\NOVA.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\NOVA.Core\NOVA.Core.csproj" />
   </ItemGroup>
 
 </Project>

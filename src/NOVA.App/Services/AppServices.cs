@@ -1,4 +1,5 @@
 using NOVA.Contracts.Activity;
+using NOVA.Contracts.Automation;
 using NOVA.Contracts.Capabilities;
 using NOVA.Contracts.Execution;
 using NOVA.Contracts.Language;
@@ -16,6 +17,7 @@ using NOVA.Core.Learning;
 using NOVA.Core.Navigation;
 using NOVA.Core.Settings;
 using NOVA.Language;
+using NOVA.PowerShell;
 using NOVA.Windows;
 using NOVA.Windows.Capabilities;
 
@@ -29,6 +31,7 @@ namespace NOVA.Services;
 public static class AppServices
 {
     private static bool _initialized;
+    private static PowerShellProbeEchoCapability? _powerShellProbe;
 
     /// <summary>Active navigation service.</summary>
     public static NavigationService Navigation { get; private set; } = null!;
@@ -63,9 +66,10 @@ public static class AppServices
     /// <summary>
     /// Plan validation and authorized-execution service. Production composition uses the
     /// deny-by-default authorization policy, persistent permissions, exact-plan
-    /// confirmations and the F09 Windows capability bindings for read-only system
-    /// information and approved application launch; remaining capabilities fail closed
-    /// at the implementation gate.
+    /// confirmations, the F09 Windows capability bindings for read-only system
+    /// information and approved application launch, and a lazily created compiled
+    /// PowerShell host binding for the side-effect-free host probe capability; remaining
+    /// capabilities fail closed at the implementation gate.
     /// </summary>
     public static PlanPipelineService Plans { get; private set; } = null!;
 
@@ -190,6 +194,8 @@ public static class AppServices
         var implementations = new CapabilityImplementationRegistry();
         implementations.Register(new SystemInfoCapability(SystemInfo));
         implementations.Register(new ApplicationLaunchCapability(ApplicationCatalog, ApplicationLifecycle));
+        _powerShellProbe = new PowerShellProbeEchoCapability(CreatePowerShellProbeHost);
+        implementations.Register(_powerShellProbe);
         Plans = new PlanPipelineService(
             Capabilities,
             authorizer: new PlanAuthorizer(Permissions, Confirmations, activity: Activity),
@@ -298,6 +304,41 @@ public static class AppServices
         return result;
     }
 
+    /// <summary>
+    /// Releases the lazily created PowerShell host, if any, so its owned worker
+    /// processes and scratch directory are cleaned up when the window closes. Failures
+    /// are swallowed because shutdown must never surface raw diagnostics.
+    /// </summary>
+    /// <returns>Disposal task.</returns>
+    public static async Task ShutdownAsync()
+    {
+        var probe = _powerShellProbe;
+        _powerShellProbe = null;
+        if (probe is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await probe.DisposeAsync().ConfigureAwait(false);
+        }
+        catch (Exception)
+        {
+            // Shutdown cleanup is best effort and never blocks window closure.
+        }
+    }
+
     private static Task<ActivityRecordResult> RecordActivityAsync(ActivityEventDraft draft) =>
         Activity.RecordAsync(draft);
+
+    private static IPowerShellHost CreatePowerShellProbeHost() =>
+        new PowerShellHost(
+            new PowerShellHostOptions
+            {
+                WorkerScriptPath = PowerShellHostAssets.DefaultWorkerScriptPath,
+                WorkerScriptSha256 = PowerShellHostAssets.PackagedWorkerScriptSha256,
+                RequiredPowerShellVersion = PowerShellHostContract.TargetPowerShellVersion
+            },
+            [PowerShellHostAssets.GetPackagedProbeModule()]);
 }

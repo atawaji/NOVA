@@ -246,6 +246,49 @@ internal static class BuiltInCapabilityCatalog
             Dependencies = [],
             Compatibility = ValidatedWindowsX64,
             VerificationStrategy = "The mail adapter confirms acceptance for the recipient."
+        }),
+        Register(new CapabilityDescriptor
+        {
+            Id = "host.probe.echo",
+            Version = "1.0.0",
+            DisplayName = "Run PowerShell host probe",
+            Description = "Run an approved, side-effect-free PowerShell host probe that echoes bounded text to verify the automation path.",
+            Category = "Diagnostics",
+            Inputs =
+            [
+                new CapabilityParameterDescriptor(
+                    "text",
+                    CapabilityParameterType.String,
+                    Required: true,
+                    Description: "Bounded text echoed by the approved PowerShell host probe.",
+                    MinimumLength: 1,
+                    MaximumLength: 512),
+                new CapabilityParameterDescriptor(
+                    "repeat",
+                    CapabilityParameterType.Integer,
+                    Required: false,
+                    Description: "Number of times to count the echoed text, from 1 to 5.",
+                    Minimum: 1,
+                    Maximum: 5)
+            ],
+            Outputs =
+            [
+                new CapabilityOutputFieldDescriptor("schemaVersion", CapabilityParameterType.Integer, "Structured probe output schema version."),
+                new CapabilityOutputFieldDescriptor("text", CapabilityParameterType.String, "Trimmed text echoed by the approved probe."),
+                new CapabilityOutputFieldDescriptor("repeat", CapabilityParameterType.Integer, "Effective repeat count reported by the approved probe."),
+                new CapabilityOutputFieldDescriptor("length", CapabilityParameterType.Integer, "Echoed text length multiplied by the repeat count.")
+            ],
+            RequiredPermissions = ["host.probe.invoke"],
+            Risk = CapabilityRiskLevel.ReadOnly,
+            RequiresConfirmation = false,
+            IsIdempotent = true,
+            SupportsCancellation = true,
+            TimeoutSeconds = 15,
+            ImplementationKind = CapabilityImplementationKind.PowerShell,
+            ImplementationReference = "powershell.host.probe.echo",
+            Dependencies = [],
+            Compatibility = ValidatedWindowsX64,
+            VerificationStrategy = "The approved PowerShell host probe reports schema version 1 and internally consistent text, repeat and length fields."
         })
     ];
 
